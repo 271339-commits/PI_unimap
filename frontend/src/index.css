@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body,
+  html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #070b14;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(7, 11, 20, 0.75);
+    backdrop-filter: blur(6px);
+  }
+}
+
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+#map-viewport {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.smooth-transition {
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes pulse-ring {
+  0% {
+    stroke-width: 3px;
+    opacity: 0.95;
+  }
+  50% {
+    stroke-width: 8px;
+    opacity: 0.45;
+  }
+  100% {
+    stroke-width: 3px;
+    opacity: 0.95;
+  }
+}
+
+.room-selected {
+  stroke: #38bdf8 !important;
+  stroke-width: 4px !important;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.8));
+  animation: pulse-ring 2s infinite ease-in-out;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -80;
+  }
+}
+
+.route-animated {
+  stroke-dasharray: 10, 8;
+  animation: dash 1.6s linear infinite;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.8);
+  border-radius: 4px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

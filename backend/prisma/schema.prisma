@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  PROFESSOR
+  ADMIN
+}
+
+enum EnvironmentType {
+  CLASSROOM
+  LABORATORY
+  AUDITORIUM
+  OTHER
+}
+
+enum ImpedimentSeverity {
+  BLOCKED
+  UNUSABLE
+}
+
+enum OperationalChangeType {
+  ROOM_TRANSFER
+  CANCELLATION
+}
+
+enum AuditOrigin {
+  MANUAL_ADMIN
+  AUTOMATIC_ENGINE
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  name               String
+  email              String              @unique
+  passwordHash       String
+  role               Role                @default(STUDENT)
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  professorProfile   Professor?
+  operationalChanges OperationalChange[]
+  impedimentsCreated Impediment[]        @relation("ImpedimentCreator")
+  impedimentsClosed  Impediment[]        @relation("ImpedimentCloser")
+  auditLogs          AuditHistory[]
+
+  @@map("users")
+}
+
+model Block {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  floors      Floor[]
+
+  @@map("blocks")
+}
+
+model Floor {
+  id           String        @id @default(uuid())
+  level        Int
+  name         String
+  blockId      String
+  block        Block         @relation(fields: [blockId], references: [id])
+  environments Environment[]
+
+  @@unique([blockId, level])
+  @@map("floors")
+}
+
+model Environment {
+  id                 String              @id @default(uuid())
+  code               String              @unique
+  name               String
+  type               EnvironmentType     @default(CLASSROOM)
+  capacity           Int?
+  isActive           Boolean             @default(true)
+  floorId            String
+  floor              Floor               @relation(fields: [floorId], references: [id])
+  mapPosition        Json?
+  officialSchedules  Schedule[]          @relation("OfficialEnvironment")
+  transferredChanges OperationalChange[] @relation("DestinationEnvironment")
+  impediments        Impediment[]
+
+  @@index([floorId, isActive])
+  @@map("environments")
+}
+
+model Course {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  code        String       @unique
+  isActive    Boolean      @default(true)
+  classGroups ClassGroup[]
+
+  @@map("courses")
+}
+
+model Professor {
+  id           String   @id @default(uuid())
+  name         String
+  email        String?  @unique
+  registration String?  @unique
+  isActive     Boolean  @default(true)
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id])
+  lessons      Lesson[]
+
+  @@map("professors")
+}
+
+model Subject {
+  id       String   @id @default(uuid())
+  code     String   @unique
+  name     String
+  isActive Boolean  @default(true)
+  lessons  Lesson[]
+
+  @@map("subjects")
+}
+
+model ClassGroup {
+  id       String   @id @default(uuid())
+  name     String
+  semester Int
+  shift    String
+  year     Int
+  isActive Boolean  @default(true)
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id])
+  lessons  Lesson[]
+
+  @@map("class_groups")
+}
+
+model Lesson {
+  id           String     @id @default(uuid())
+  subjectId    String
+  professorId  String
+  classGroupId String
+  isActive     Boolean    @default(true)
+  subject      Subject    @relation(fields: [subjectId], references: [id])
+  professor    Professor  @relation(fields: [professorId], references: [id])
+  classGroup   ClassGroup @relation(fields: [classGroupId], references: [id])
+  schedules    Schedule[]
+
+  @@unique([subjectId, professorId, classGroupId])
+  @@map("lessons")
+}
+
+model Schedule {
+  id            String              @id @default(uuid())
+  lessonId      String
+  environmentId String
+  dayOfWeek     Int
+  startTime     String
+  endTime       String
+  validFrom     DateTime
+  validUntil    DateTime
+  isActive      Boolean             @default(true)
+  lesson        Lesson              @relation(fields: [lessonId], references: [id])
+  environment   Environment         @relation("OfficialEnvironment", fields: [environmentId], references: [id])
+  changes       OperationalChange[]
+
+  @@index([environmentId, dayOfWeek, isActive])
+  @@index([dayOfWeek, startTime, endTime])
+  @@map("schedules")
+}
+
+model OperationalChange {
+  id                       String                @id @default(uuid())
+  scheduleId               String
+  type                     OperationalChangeType
+  destinationEnvironmentId String?
+  reason                   String
+  startsAt                 DateTime
+  endsAt                   DateTime
+  createdByUserId          String
+  isActive                 Boolean               @default(true)
+  createdAt                DateTime              @default(now())
+  schedule                 Schedule              @relation(fields: [scheduleId], references: [id])
+  destinationEnvironment   Environment?          @relation("DestinationEnvironment", fields: [destinationEnvironmentId], references: [id])
+  createdBy                User                  @relation(fields: [createdByUserId], references: [id])
+
+  @@index([startsAt, endsAt, isActive])
+  @@index([destinationEnvironmentId, startsAt, endsAt])
+  @@map("operational_changes")
+}
+
+model Impediment {
+  id               String             @id @default(uuid())
+  environmentId    String
+  severity         ImpedimentSeverity @default(BLOCKED)
+  reason           String
+  startsAt         DateTime           @default(now())
+  endsAt           DateTime?
+  releasedAt       DateTime?
+  createdByUserId  String
+  releasedByUserId String?
+  createdAt        DateTime           @default(now())
+  environment      Environment        @relation(fields: [environmentId], references: [id])
+  createdBy        User               @relation("ImpedimentCreator", fields: [createdByUserId], references: [id])
+  releasedBy       User?              @relation("ImpedimentCloser", fields: [releasedByUserId], references: [id])
+
+  @@index([environmentId, releasedAt, startsAt, endsAt])
+  @@map("impediments")
+}
+
+model AuditHistory {
+  id          String      @id @default(uuid())
+  origin      AuditOrigin @default(MANUAL_ADMIN)
+  actionType  String
+  entityName  String
+  entityId    String
+  description String
+  metadata    Json?
+  userId      String?
+  occurredAt  DateTime    @default(now())
+  user        User?       @relation(fields: [userId], references: [id])
+
+  @@index([occurredAt(sort: Desc)])
+  @@index([entityName, entityId])
+  @@map("audit_history")
+}
+
