@@ -20,3 +20,24 @@ Antes de planejar alterações estruturais, consulte:
 - **Passo 1:** Antes de escrever código para tarefas médias/grandes, apresente um plano curto de quais arquivos serão criados ou modificados.
 - **Passo 2:** Faça alterações incrementais. Ao refatorar código existente, mantenha o comportamento funcional idêntico antes de adicionar novas features.
 - **Passo 3:** Sempre rode a checagem de build/lint/testes no terminal após editar arquivos para garantir zero erros de sintaxe ou tipagem.
+
+## Comandos do Ambiente
+
+### Checagem de Tipos (Sem Gerar Build)
+- Typecheck Back-end: `cd backend && npx tsc --noEmit` (ou `cd backend && npm run typecheck`)
+- Typecheck Front-end: `cd frontend && npx tsc --noEmit` (ou `cd frontend && npm run typecheck`)
+
+### Back-end (`backend/package.json`)
+- Desenvolvimento (watch): `cd backend && npm run dev` (`tsx watch src/server.ts`)
+- Build: `cd backend && npm run build` (`tsc`)
+- Produção: `cd backend && npm run start` (`node dist/server.js`)
+- Prisma Generate: `cd backend && npm run prisma:generate` (`prisma generate`)
+- Prisma Migrate (Dev): `cd backend && npm run prisma:migrate` (`prisma migrate dev`)
+- Prisma DB Push: `cd backend && npm run prisma:push` (`prisma db push`)
+- Prisma Seed: `cd backend && npm run prisma:seed` (`tsx prisma/seed.ts`)
+- Prisma Studio: `cd backend && npm run prisma:studio` (`prisma studio`)
+
+### Front-end (`frontend/package.json`)
+- Desenvolvimento (Vite): `cd frontend && npm run dev` (`vite`)
+- Build de Produção: `cd frontend && npm run build` (`tsc -b && vite build`)
+- Preview de Produção: `cd frontend && npm run preview` (`vite preview`)
