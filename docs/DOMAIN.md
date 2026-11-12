@@ -1,6 +1,6 @@
 # Modelo de Domínio (`DOMAIN.md`)
 
-> **Escopo deste Documento:** Mapeamento completo das entidades de domínio do **UNIFIO Occupancy System**, seus atributos, invariantes, relacionamentos no banco de dados (`Prisma / PostgreSQL`) e contratos em tempo de execução (`OccupancyEngineService`), incluindo as regras de negócio oficiais (`RN01` a `RN12` e diretrizes `D07` a `D11`).
+> **Escopo deste Documento:** Mapeamento completo das entidades de domínio do **UNIFIO Occupancy System**, seus atributos, invariantes, relacionamentos no banco de dados (`Prisma / PostgreSQL`), contratos de avaliação em tempo de execução (`OccupancyEngineService`) e *ViewModels* espaciais no frontend (`SpatialLandmarkInfo`, `StudentSmartGuideInfo`, `AgendaItemDTO`), incluindo as regras de negócio oficiais (`RN01` a `RN12` e diretrizes `D07` a `D11`).
 
 ---
 
@@ -11,7 +11,7 @@ A modelagem do sistema baseia-se na **separação estrita entre três conceitos 
 1. **Estado Físico do Ambiente (`EnvironmentPhysicalStatus`):**
    - Representa a disponibilidade física instantânea de uma sala ou laboratório (`FREE`, `OCCUPIED`, `BLOCKED`, `INACTIVE`, `UNUSABLE`).
    - **Regra de Ouro (`RN12`):** Este status **não existe como coluna na tabela `environments`**. Ele é 100% efêmero e calculado em tempo de execução pelo `OccupancyEngineService` para qualquer instante `T` (`timestamp` avaliado no fuso `America/Sao_Paulo`).
-2. **Contexto da Ocupação Acadêmica (`Lesson` + `Schedule`):**
+2. **Contexto da Ocupação Acadêmica (`Course` + `ClassGroup` + `Subject` + `Professor` → `Lesson` → `Schedule`):**
    - Representa o planejamento letivo oficial da faculdade: qual `ClassGroup` (Turma) cursa qual `Subject` (Disciplina) com qual `Professor` (Docente), em qual dia da semana (`dayOfWeek`) e faixa de horário (`startTime`–`endTime`), e em qual `Environment` planejado.
 3. **Exceções Operacionais e Físicas (`OperationalChange` e `Impediment`):**
    - `OperationalChange`: Eventos temporários (`ROOM_TRANSFER` ou `CANCELLATION`) vinculados a um horário oficial (`Schedule`) com janela de vigência (`startsAt` a `endsAt`), preservando a grade original intacta (`RN02`, `RN03`, `RN04`).
@@ -172,15 +172,15 @@ erDiagram
 
 ---
 
-## 3. Dicionário Detalhado das Entidades e Relacionamentos
+## 3. Dicionário Detalhado das Entidades e Relacionamentos no Código
 
 ### 3.1. Subdomínio de Infraestrutura Física (Regra dos 3 Dígitos — D10 / D11)
 
-Na UNIFIO, toda sala ou laboratório segue a convenção numérica de **3 dígitos (`XYZ`)**, onde `X` = Bloco, `Y` = Andar e `Z` = Sala (ou sequência de 2 dígitos do andar/sala, ex: `712` = Bloco `7`, `1º` Andar, Sala `2`; `208` = Bloco `2`, Térreo `0`, Sala `8`). Apesar do código semântico, as entidades são normalizadas em três tabelas:
+Na UNIFIO, toda sala ou laboratório segue a convenção numérica de **3 dígitos (`XYZ`)**, onde `X` = Bloco, `Y` = Andar e `Z` = Sala (ou sequência de 2 dígitos do andar/sala, ex: `712` = Bloco `7`, `1º` Andar, Sala `2`; `208` = Bloco `2`, Térreo `0`, Sala `8`). No banco de dados, as entidades são normalizadas em três tabelas:
 
 1. **`Block` (Bloco — tabela `blocks`):**
    - **Papel:** Edifício físico do campus (ex: `Bloco 1 - Central 01`, `Bloco 2 - Central 02`, `Bloco 3 - Central 03`, `Bloco 7 - Central 07`).
-   - **Relacionamentos:** Possui `1:N` com `Floor` (`floors`).
+   - **Relacionamentos:** Possui `1:N` com `Floor` (`floors`). No frontend, sua geometria visual é representada por `CampusBlockSvgConfig` em `frontend/src/constants/mapConfig.ts`.
 
 2. **`Floor` (Andar — tabela `floors`):**
    - **Papel:** Pavimento dentro de um bloco (`level = 0` para Térreo, `1` para 1º Andar, `2` para 2º Andar, `3` para 3º Andar).
@@ -213,7 +213,7 @@ Na UNIFIO, toda sala ou laboratório segue a convenção numérica de **3 dígit
 
 2. **`ClassGroup` (Turma / Termo — tabela `class_groups`):**
    - **Papel:** Agrupamento semestral de alunos de um curso em determinado turno e ano letivo (ex: `2º Termo A`, `2º Termo B`, `2º Termo C`, `4º Termo A/B/C`, `6º Termo A/B`, `8º Termo`, todos com `shift: 'NOTURNO'` e `year: 2026`).
-   - **Relacionamentos:** Pertence a um `Course` (`courseId`) e possui `1:N` com `Lesson` (`lessons`).
+   - **Relacionamentos:** Pertence a um `Course` (`courseId`) e possui `1:N` com `Lesson` (`lessons`). No frontend, a turma ativa do estudante é armazenada em `AuthContext.studentClassGroup` e usada por `useMapSearchAndGuide` para alimentar o `MapStudentGuideCard`.
 
 3. **`Subject` (Disciplina — tabela `subjects`):**
    - **Papel:** Componente curricular identificado por código único (ex: `ES-REQ` — *Engenharia de Requisitos*, `ES-PI6` — *[PR] Projeto Integrador VI*).
@@ -267,11 +267,13 @@ Na UNIFIO, toda sala ou laboratório segue a convenção numérica de **3 dígit
      - `PROFESSOR`: Consulta de mapa e agenda docente (vinculado a `Professor` via `professorProfile`).
      - `ADMIN`: Permissão exclusiva (`requireAdmin` — `RN08`) para registrar `OperationalChange`, aplicar/liberar `Impediment`, executar CRUDs estruturais/acadêmicos e auditar o histórico.
 2. **`AuditHistory` (Histórico Auditável — tabela `audit_history`):**
-   - **Papel:** Trilha de auditoria append-only (`RN09`, `US51`) que registra tanto intervenções humanas (`origin: MANUAL_ADMIN`, com `userId`) quanto eventos disparados pelo agendador temporal (`origin: AUTOMATIC_ENGINE`, `userId: null`, gerados por `shiftScheduler.ts` às `19:15`, `20:55`, `21:10` e `22:50`).
+   - **Papel:** Trilha de auditoria *append-only* (`RN09`, `US51`) que registra tanto intervenções humanas (`origin: MANUAL_ADMIN`, com `userId`) quanto eventos disparados pelo agendador temporal (`origin: AUTOMATIC_ENGINE`, `userId: null`, gerados por `shiftScheduler.ts` às `19:15`, `20:55`, `21:10` e `22:50`).
 
 ---
 
-## 4. Motor de Ocupação e Status Derivado (`OccupancyEngineService`)
+## 4. Motor de Ocupação, Status Derivado e Contratos de Runtime
+
+### 4.1. Árvore de Precedência do Status de Ocupação (`OccupancyEngineService`)
 
 No código (`backend/src/services/OccupancyEngineService.ts` e `backend/src/types/occupancy.types.ts`), o resultado da avaliação de cada `Environment` em um `timestamp` (convertido para `America/Sao_Paulo` via `extractSaoPauloParts`) produz o contrato **`EvaluatedEnvironmentDTO`**, cuja propriedade `status` (`EnvironmentPhysicalStatus`) obedece à seguinte **árvore estrita de 6 níveis de precedência**:
 
@@ -290,7 +292,7 @@ flowchart TD
     L5 -- Não --> S_FREE["status = FREE<br/>Cor: GREEN (#22c55e) • Precedência 6 (RN11)<br/>currentOccupation = null (mantém activeChange se houve saída/cancelamento)"]
 ```
 
-### Resumo da Matriz de Estados Físicos (`EnvironmentPhysicalStatus`)
+### 4.2. Matriz de Estados Físicos (`EnvironmentPhysicalStatus`)
 
 | Nível | Status (`status`) | Rótulo (`statusLabel`) | Cor Visual (`visualColor` / `hexColor`) | Regra de Domínio | Contexto Anexado no DTO (`EvaluatedEnvironmentDTO`) |
 | :---: | :--- | :--- | :--- | :---: | :--- |
@@ -301,3 +303,13 @@ flowchart TD
 | **5** | `OCCUPIED` | `Ocupado` | `BLUE` (`#3b82f6`) | `RN01` | `currentOccupation` (`isTransferred: false`, aula da grade oficial), `activeChange: null` |
 | **6** | `FREE` | `Livre` | `GREEN` (`#22c55e`) | `RN11` | `currentOccupation: null`, `activeChange` (preenchido caso a sala esteja livre por `CANCELLATION` ou `OUTGOING_TRANSFER` sem bloqueio físico) |
 
+### 4.3. Contratos e *ViewModels* Derivados no Frontend
+
+Além dos 12 modelos persistidos no Prisma e do `EvaluatedEnvironmentDTO` retornado pelo motor, o frontend transforma essas entidades em três contratos de visualização principais:
+
+1. **`SpatialLandmarkInfo` (`frontend/src/constants/spatial/spatialTypes.ts` / `buildSpatialNodes.ts`):**
+   - Une `RawSpatialRoomDef` (geometria SVG `[bx, by, deg]`, `[lx, ly]`, `targetX`, `targetY`, `routeWaypoints`) com `EvaluatedEnvironmentDTO` (`evaluatedEnv`), expondo campos prontos para renderização nas bolinhas (`MapRoomNode`), no tooltip (`MapHoverTooltip`) e no card lateral (`MapRoomDetailsCard`).
+2. **`StudentSmartGuideInfo` (`frontend/src/components/map/useMapSearchAndGuide.ts`):**
+   - Representa o estado contextual da turma selecionada pelo estudante (`mode: 'HAPPENING_NOW' | 'UPCOMING_TODAY'`), vinculando o `EvaluatedEnvironmentDTO` efetivo com `subjectName`, `professorName`, `startTime`, `endTime`, `isTransferred` e `originRoomCode`.
+3. **`AgendaItemDTO` & `AgendaAlertBanner` (`frontend/src/types/api.ts` + `backend/src/services/ScheduleService.ts`):**
+   - Projetam cada `Schedule` para a visão de grade semanal (`AgendaPage.tsx`), diferenciando explicitamente `plannedEnvironment` (sala original da grade) de `effectiveEnvironment` (sala efetiva após `ROOM_TRANSFER`) com `operationalStatus: 'NORMAL' | 'TRANSFERRED' | 'CANCELLED'`.
