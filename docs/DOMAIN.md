@@ -1,27 +1,30 @@
 # Modelo de Domínio (`DOMAIN.md`)
 
-> **Escopo deste Documento:** Mapeamento completo das entidades de domínio do **UNIFIO Occupancy System**, seus atributos, invariantes, relacionamentos no banco de dados (`Prisma / PostgreSQL`), contratos de avaliação em tempo de execução (`OccupancyEngineService`) e *ViewModels* espaciais no frontend (`SpatialLandmarkInfo`, `StudentSmartGuideInfo`, `AgendaItemDTO`), incluindo as regras de negócio oficiais (`RN01` a `RN12` e diretrizes `D07` a `D11`).
+> **Escopo deste Documento:** Mapeamento integral das entidades de domínio do **UNIFIO Occupancy System**, suas invariantes, estrutura relacional no banco de dados (`Prisma / PostgreSQL`), contratos em tempo de execução no motor de ocupação (`OccupancyEngineService`) e projeções para o frontend (`SpatialLandmarkInfo`, `StudentSmartGuideInfo`, `AgendaItemDTO`), integrando as regras de negócio oficiais (`RN01` a `RN12` e diretrizes `D07` a `D11`).
 
 ---
 
-## 1. Pilares Conceituais do Domínio (Diretrizes D08, D09 e RN12)
+## 1. Pilares Arquiteturais do Domínio (Diretrizes D08, D09 e RN12)
 
-A modelagem do sistema baseia-se na **separação estrita entre três conceitos independentes** que jamais se sobrescrevem no banco de dados:
+O domínio foi concebido com base na **separação estrita entre três eixos conceituais independentes**, garantindo que exceções operacionais temporárias nunca sobrescrevam o planejamento acadêmico perene:
 
-1. **Estado Físico do Ambiente (`EnvironmentPhysicalStatus`):**
-   - Representa a disponibilidade física instantânea de uma sala ou laboratório (`FREE`, `OCCUPIED`, `BLOCKED`, `INACTIVE`, `UNUSABLE`).
-   - **Regra de Ouro (`RN12`):** Este status **não existe como coluna na tabela `environments`**. Ele é 100% efêmero e calculado em tempo de execução pelo `OccupancyEngineService` para qualquer instante `T` (`timestamp` avaliado no fuso `America/Sao_Paulo`).
-2. **Contexto da Ocupação Acadêmica (`Course` + `ClassGroup` + `Subject` + `Professor` → `Lesson` → `Schedule`):**
-   - Representa o planejamento letivo oficial da faculdade: qual `ClassGroup` (Turma) cursa qual `Subject` (Disciplina) com qual `Professor` (Docente), em qual dia da semana (`dayOfWeek`) e faixa de horário (`startTime`–`endTime`), e em qual `Environment` planejado.
-3. **Exceções Operacionais e Físicas (`OperationalChange` e `Impediment`):**
-   - `OperationalChange`: Eventos temporários (`ROOM_TRANSFER` ou `CANCELLATION`) vinculados a um horário oficial (`Schedule`) com janela de vigência (`startsAt` a `endsAt`), preservando a grade original intacta (`RN02`, `RN03`, `RN04`).
-   - `Impediment`: Restrições físicas ou de manutenção aplicadas diretamente a um `Environment` (`BLOCKED` ou `UNUSABLE`).
+1. **Estado Físico Instantâneo do Ambiente (`EnvironmentPhysicalStatus`):**
+   - Reflete a disponibilidade física de um espaço em determinado instante temporal (`FREE`, `OCCUPIED`, `BLOCKED`, `INACTIVE`, `UNUSABLE`).
+   - **Regra de Ouro (`RN12`):** Este status **não é persistido como coluna na tabela `environments`**. Trata-se de um valor efêmero derivado em memória pelo `OccupancyEngineService` para qualquer `timestamp` avaliado no fuso horário `America/Sao_Paulo`.
+
+2. **Planejamento Acadêmico e Curricular Oficial:**
+   - Formalizado pela cadeia: `Course` → `ClassGroup` (Turma) + `Subject` (Disciplina) + `Professor` (Docente) → `Lesson` (Vínculo de Ensino) → `Schedule` (Grade Oficial).
+   - Define a programação regular: qual turma cursa qual disciplina com qual docente, em qual dia da semana e faixa horária, e em qual sala previamente planejada.
+
+3. **Exceções Operacionais e Impedimentos Físicos:**
+   - `OperationalChange`: Trata de eventos transitórios (`ROOM_TRANSFER` ou `CANCELLATION`) vinculados a uma alocação da grade (`Schedule`), possuindo janela temporal delimitada (`startsAt` até `endsAt`), mantendo a grade original inalterada (`RN02`, `RN03`, `RN04`).
+   - `Impediment`: Trata de bloqueios físicos, manutenção ou interdições aplicadas diretamente à estrutura física de um `Environment` (`BLOCKED` ou `UNUSABLE`).
 
 ---
 
 ## 2. Diagrama Entidade-Relacionamento (ERD)
 
-O diagrama abaixo reflete fielmente os **12 modelos** persistidos em `backend/prisma/schema.prisma`:
+O diagrama abaixo reflete os **12 modelos persistidos** em `backend/prisma/schema.prisma` e seus relacionamentos:
 
 ```mermaid
 erDiagram
@@ -56,7 +59,7 @@ erDiagram
 
     Block {
         uuid id PK
-        string code UK "1º dígito (Ex: '1', '2', '3', '7')"
+        string code UK "1º dígito do campus (Ex: '1', '2', '3', '7')"
         string name
         string description
         boolean isActive
@@ -64,18 +67,18 @@ erDiagram
 
     Floor {
         uuid id PK
-        int level "2º dígito (0=Térreo, 1=1º Andar...)"
+        int level "2º dígito (0=Térreo, 1=1º Andar, 2=2º Andar...)"
         string name
         uuid blockId FK
     }
 
     Environment {
         uuid id PK
-        string code UK "3 dígitos D10/D11 (Ex: '208', '709')"
+        string code UK "Código de 3 dígitos (Ex: '208', '709')"
         string name
         EnvironmentType type "CLASSROOM | LABORATORY | AUDITORIUM | OTHER"
         int capacity
-        boolean isActive "RN06 (Exclusão/Inativação lógica)"
+        boolean isActive "RN06 (Inativação Lógica)"
         uuid floorId FK
         json mapPosition
     }
@@ -103,7 +106,7 @@ erDiagram
         string email UK
         string registration UK "Ex: 'DOC-2015'"
         boolean isActive
-        uuid userId FK
+        uuid userId FK "Opcional (1:1 com User)"
     }
 
     Subject {
@@ -124,7 +127,7 @@ erDiagram
     Schedule {
         uuid id PK
         uuid lessonId FK
-        uuid environmentId FK "Ambiente Oficial Planejado"
+        uuid environmentId FK "Ambiente Planejado Oficial"
         int dayOfWeek "0 (Dom) a 6 (Sáb)"
         string startTime "HH:mm (Ex: '19:15')"
         string endTime "HH:mm (Ex: '20:55')"
@@ -137,10 +140,10 @@ erDiagram
         uuid id PK
         uuid scheduleId FK
         OperationalChangeType type "ROOM_TRANSFER | CANCELLATION"
-        uuid destinationEnvironmentId FK "Nullable (Obrigatório se ROOM_TRANSFER)"
+        uuid destinationEnvironmentId FK "Nullable (Obrigatório em ROOM_TRANSFER)"
         string reason
-        datetime startsAt "RN03"
-        datetime endsAt "RN03"
+        datetime startsAt
+        datetime endsAt
         uuid createdByUserId FK
         boolean isActive
     }
@@ -152,7 +155,7 @@ erDiagram
         string reason
         datetime startsAt
         datetime endsAt "Nullable"
-        datetime releasedAt "Nullable (Liberação antecipada)"
+        datetime releasedAt "Nullable (Liberação Antecipada)"
         uuid createdByUserId FK
         uuid releasedByUserId FK
     }
@@ -165,7 +168,7 @@ erDiagram
         string entityId
         string description
         json metadata
-        uuid userId FK
+        uuid userId FK "Nullable (null se AUTOMATIC_ENGINE)"
         datetime occurredAt
     }
 ```
@@ -174,142 +177,128 @@ erDiagram
 
 ## 3. Dicionário Detalhado das Entidades e Relacionamentos no Código
 
-### 3.1. Subdomínio de Infraestrutura Física (Regra dos 3 Dígitos — D10 / D11)
+### 3.1. Subdomínio de Infraestrutura Física (Convenção dos 3 Dígitos — D10 / D11)
 
-Na UNIFIO, toda sala ou laboratório segue a convenção numérica de **3 dígitos (`XYZ`)**, onde `X` = Bloco, `Y` = Andar e `Z` = Sala (ou sequência de 2 dígitos do andar/sala, ex: `712` = Bloco `7`, `1º` Andar, Sala `2`; `208` = Bloco `2`, Térreo `0`, Sala `8`). No banco de dados, as entidades são normalizadas em três tabelas:
+No campus da UNIFIO, salas e laboratórios seguem o padrão numérico de **3 dígitos (`XYZ`)**, no qual `X` representa o Bloco, `Y` representa o Andar (ou dezena do andar) e `Z` representa a sala (ex: `208` = Bloco 2, Térreo 0, Sala 8; `712` = Bloco 7, 1º Andar, Sala 2). A modelagem no banco divide essa estrutura em três entidades relacionais:
 
 1. **`Block` (Bloco — tabela `blocks`):**
-   - **Papel:** Edifício físico do campus (ex: `Bloco 1 - Central 01`, `Bloco 2 - Central 02`, `Bloco 3 - Central 03`, `Bloco 7 - Central 07`).
-   - **Relacionamentos:** Possui `1:N` com `Floor` (`floors`). No frontend, sua geometria visual é representada por `CampusBlockSvgConfig` em `frontend/src/constants/mapConfig.ts`.
+   - **Papel:** Edifício físico do campus (`Bloco 1 - Central 01`, `Bloco 2 - Central 02`, `Bloco 3 - Central 03`, `Bloco 7 - Central 07`).
+   - **Relacionamentos:** Possui relação `1:N` com `Floor` (`floors`). No frontend, sua geometria vetorial SVG é configurada em `CAMPUS_BLOCKS_CONFIG` (`mapConfig.ts`).
 
 2. **`Floor` (Andar — tabela `floors`):**
-   - **Papel:** Pavimento dentro de um bloco (`level = 0` para Térreo, `1` para 1º Andar, `2` para 2º Andar, `3` para 3º Andar).
-   - **Invariante de Domínio:** Restrição de unicidade composta `@@unique([blockId, level])` — um bloco não pode ter dois andares de mesmo nível.
-   - **Relacionamentos:** Pertence a um `Block` (`blockId`) e possui `1:N` com `Environment` (`environments`).
+   - **Papel:** Pavimento do edifício (`level = 0` para Térreo, `1` para 1º Andar, etc.).
+   - **Invariante:** Restrição de unicidade composta `@@unique([blockId, level])`, impedindo duplicidade de pavimentos em um mesmo bloco.
+   - **Relacionamentos:** Pertence a um `Block` (`blockId`) e possui relação `1:N` com `Environment` (`environments`).
 
 3. **`Environment` (Sala / Laboratório / Auditório — tabela `environments`):**
-   - **Papel:** Unidade física alocável do campus (ex: `Sala 208`, `Sala 210`, `Lab. Inf. 709`, `Sala Multiuso 305`).
-   - **Classificação (`EnvironmentType`):**
-     - `CLASSROOM`: Sala de aula teórica tradicional.
-     - `LABORATORY`: Laboratório de informática ou didático.
-     - `AUDITORIUM`: Anfiteatro / auditório.
-     - `OTHER`: Demais ambientes de apoio.
+   - **Papel:** Espaço físico alocável do campus (ex: `Sala 208`, `Sala 210`, `Lab. Inf. 709`, `Auditório 305`).
+   - **Tipos (`EnvironmentType`):** `CLASSROOM` (Sala de aula teórica), `LABORATORY` (Laboratório de informática ou prático), `AUDITORIUM` (Anfiteatro), `OTHER` (Apoio).
    - **Invariantes:**
-     - `code` único validado por regex `/^\d{3}$/` no `CrudController` e `CrudService`.
-     - Exclusão física proibida: utiliza `isActive: boolean` (`RN06`). Quando `isActive = false`, o motor classifica a sala imediatamente como `INACTIVE` (Cinza) e bloqueia novas alocações.
+     - `code` único validado por expressão regular `/^\d{3}$/` no backend;
+     - Exclusão física proibida (`isActive: boolean` — `RN06`). Se `isActive = false`, o motor classifica o espaço como `INACTIVE` (Cinza).
    - **Relacionamentos:**
-     - Pertence a um `Floor` (`floorId`).
-     - `officialSchedules`: Lista de `Schedule[]` onde este ambiente é a sala planejada oficial (`@relation("OfficialEnvironment")`).
-     - `transferredChanges`: Lista de `OperationalChange[]` onde este ambiente é a sala de destino de uma transferência (`@relation("DestinationEnvironment")`).
-     - `impediments`: Lista de `Impediment[]` registrados contra a estrutura física desta sala.
+     - Pertence a um `Floor` (`floorId`);
+     - `officialSchedules`: Lista de alocações na grade regular onde a sala é a sede planejada;
+     - `transferredChanges`: Lista de transferências operacionais nas quais a sala atua como destino receptor;
+     - `impediments`: Lista de manutenções ou interdições físicas registradas contra o ambiente.
 
 ---
 
 ### 3.2. Subdomínio Acadêmico e Curricular
 
 1. **`Course` (Curso — tabela `courses`):**
-   - **Papel:** Curso de graduação da instituição (atualmente populado com `code: 'ES'`, `name: 'Engenharia de Software'`).
-   - **Relacionamentos:** Possui `1:N` com `ClassGroup` (`classGroups`).
+   - **Papel:** Graduação institucional (ex: `code: 'ES'`, `name: 'Engenharia de Software'`).
+   - **Relacionamentos:** Possui relação `1:N` com `ClassGroup` (`classGroups`).
 
 2. **`ClassGroup` (Turma / Termo — tabela `class_groups`):**
-   - **Papel:** Agrupamento semestral de alunos de um curso em determinado turno e ano letivo (ex: `2º Termo A`, `2º Termo B`, `2º Termo C`, `4º Termo A/B/C`, `6º Termo A/B`, `8º Termo`, todos com `shift: 'NOTURNO'` e `year: 2026`).
-   - **Relacionamentos:** Pertence a um `Course` (`courseId`) e possui `1:N` com `Lesson` (`lessons`). No frontend, a turma ativa do estudante é armazenada em `AuthContext.studentClassGroup` e usada por `useMapSearchAndGuide` para alimentar o `MapStudentGuideCard`.
+   - **Papel:** Grupo de alunos em um ano letivo e turno (ex: `6º Termo A`, `shift: 'NOTURNO'`, `year: 2026`).
+   - **Relacionamentos:** Pertence a um `Course` (`courseId`) e possui relação `1:N` com `Lesson` (`lessons`). A turma ativa do aluno é selecionada no frontend em `AuthContext.studentClassGroup` para orientar o Guia do Estudante.
 
 3. **`Subject` (Disciplina — tabela `subjects`):**
-   - **Papel:** Componente curricular identificado por código único (ex: `ES-REQ` — *Engenharia de Requisitos*, `ES-PI6` — *[PR] Projeto Integrador VI*).
-   - **Relacionamentos:** Possui `1:N` com `Lesson` (`lessons`).
+   - **Papel:** Componente curricular com código identificador único (ex: `ES-REQ` — *Requisitos de Software*, `ES-PI6` — *Projeto Integrador VI*).
+   - **Relacionamentos:** Possui relação `1:N` com `Lesson` (`lessons`).
 
 4. **`Professor` (Docente — tabela `professors`):**
-   - **Papel:** Professor responsável por ministrar disciplinas, com matrícula institucional (`registration`, ex: `DOC-2015`) e e-mail opcional.
-   - **Relacionamentos:** Possui vínculo opcional `1:1` com `User` (`userId`) para login no sistema e `1:N` com `Lesson` (`lessons`).
+   - **Papel:** Professor que ministra disciplinas, identificado por matrícula (`registration`, ex: `DOC-2015`).
+   - **Relacionamentos:** Vínculo opcional `1:1` com `User` (`userId`) e relação `1:N` com `Lesson` (`lessons`).
 
 5. **`Lesson` (Vínculo de Aula — tabela `lessons`):**
-   - **Papel:** Entidade associativa ternária que formaliza **"Qual Professor leciona qual Disciplina para qual Turma"**.
-   - **Invariante de Domínio:** `@@unique([subjectId, professorId, classGroupId])` — impede duplicidade do mesmo vínculo pedagógico.
-   - **Relacionamentos:** Une `Subject` + `Professor` + `ClassGroup` e possui `1:N` com `Schedule` (`schedules`), pois uma mesma disciplina/turma pode ter múltiplos horários na semana (ex: 1º e 2º horários da noite ou em dias distintos).
+   - **Papel:** Entidade associativa ternária que define: **"Qual Professor leciona qual Disciplina para qual Turma"**.
+   - **Invariante:** Restrição `@@unique([subjectId, professorId, classGroupId])` para evitar duplicidade de contratos pedagógicos.
+   - **Relacionamentos:** Conecta `Subject` + `Professor` + `ClassGroup` e possui relação `1:N` com `Schedule` (`schedules`).
 
 ---
 
 ### 3.3. Subdomínio de Horários, Alterações Operacionais e Impedimentos
 
 1. **`Schedule` (Horário / Grade Oficial — tabela `schedules`):**
-   - **Papel:** Alocação espaço-temporal oficial de uma `Lesson` em um `Environment` planejado (`RN01`).
-   - **Atributos Temporais:**
-     - `dayOfWeek`: Inteiro de `0` (Domingo) a `6` (Sábado). Na grade padrão da UNIFIO, varia de `1` (Segunda) a `5` (Sexta).
-     - `startTime` e `endTime`: Strings no formato `HH:mm` (ex: `'19:15'` às `'20:55'` para o 1º horário noturno; `'21:10'` às `'22:50'` para o 2º horário noturno).
-     - `validFrom` e `validUntil`: Janela de vigência semestral/anual do horário.
-   - **Invariantes (`RN02`, `RN09`, `RN10`):**
-     - Nunca é sobrescrito quando ocorre uma mudança pontual de sala (`RN02`).
-     - Não pode sofrer `DELETE` físico; utiliza `isActive = false` (`deactivateSchedule`).
-     - Ao ser criado, passa por `validateEnvironmentAvailabilityForAllocation` para impedir duas aulas simultâneas na mesma sala (`RN10`).
+   - **Papel:** Alocação de uma aula (`Lesson`) em um espaço físico (`Environment`) em determinado dia da semana e faixa horária (`RN01`).
+   - **Atributos:** `dayOfWeek` (0 a 6), `startTime` e `endTime` (`HH:mm`), período de vigência (`validFrom` a `validUntil`).
+   - **Invariantes:** Nunca é alterado ou sobrescrito em caso de transferências pontuais de sala (`RN02`), preservando a grade original para auditoria e histórico.
 
 2. **`OperationalChange` (Alteração Operacional — tabela `operational_changes`):**
-   - **Papel:** Exceção operacional temporária aplicada sobre um `Schedule` (`scheduleId`), prevalecendo sobre a programação oficial enquanto `startsAt <= timestamp <= endsAt` e `isActive = true` (`RN03`, `RN04`).
+   - **Papel:** Exceção temporária sobre um horário da grade (`scheduleId`), ativa dentro da janela `startsAt <= timestamp <= endsAt` (`RN03`, `RN04`).
    - **Tipos (`OperationalChangeType`):**
-     - `ROOM_TRANSFER`: Transfere a aula da sala planejada (`schedule.environmentId`) para uma sala de destino (`destinationEnvironmentId`). Libera a sala de origem (se não houver `Impediment`) e ocupa a sala de destino (`OCCUPIED`).
-     - `CANCELLATION`: Cancela a aula no período (`destinationEnvironmentId = null`), liberando o estado físico da sala planejada para `FREE` (Verde), mas preservando o alerta contextual de cancelamento (`RN11`).
-   - **Relacionamentos:** Pertence a um `Schedule` (`scheduleId`), aponta opcionalmente para um `Environment` de destino (`destinationEnvironmentId`) e registra o administrador autor (`createdByUserId`).
+     - `ROOM_TRANSFER`: Realoca a aula da sala original para uma sala de destino (`destinationEnvironmentId`). Libera a sala de origem (caso não possua impedimento físico) e ocupa a sala de destino.
+     - `CANCELLATION`: Cancela a aula no período (`destinationEnvironmentId = null`), liberando a sala de origem para o status `FREE`, mas exibindo aviso contextual de cancelamento (`RN11`).
 
 3. **`Impediment` (Impedimento Físico — tabela `impediments`):**
-   - **Papel:** Registro de indisponibilidade física ou técnica de um `Environment` (ex: `"Manutenção no projetor"`, `"Problema elétrico"`).
+   - **Papel:** Registro de bloqueio técnico ou estrutural sobre um `Environment` (ex: `"Falha no ar-condicionado"`, `"Manutenção elétrica"`).
    - **Severidades (`ImpedimentSeverity`):**
-     - `BLOCKED` (Amarelo `#eab308` — `RN05`): Indisponibilidade temporária (ex: manutenção de equipamento). Impede alocações no período.
-     - `UNUSABLE` (Vermelho `#ef4444` — `RN07`): Interdição física grave. Tem precedência sobre `BLOCKED` e sobre qualquer aula.
-   - **Ciclo de Vida:** Está ativo no instante `T` se `startsAt <= T`, `(endsAt === null || endsAt >= T)` e `(releasedAt === null || releasedAt > T)`. Quando encerrado pela coordenação (`PATCH /api/v1/impediments/:id/release`), preenche `releasedAt` e `releasedByUserId` e, opcionalmente, revoga (`isActive = false`) as transferências associadas àquela sala.
+     - `BLOCKED` (Amarelo — `RN05`): Bloqueio temporário que impede novas alocações ou aulas no período;
+     - `UNUSABLE` (Vermelho — `RN07`): Interdição grave, com precedência superior a qualquer horário da grade.
+   - **Encerramento:** A coordenação encerra um impedimento via preenchimento de `releasedAt` e `releasedByUserId`, podendo opcionalmente revogar as transferências atreladas ao evento.
 
 ---
 
-### 3.4. Subdomínio de Governança, Autenticação e Auditoria
+### 3.4. Subdomínio de Governança e Auditoria
 
 1. **`User` (Usuário — tabela `users`):**
-   - **Perfis (`Role`):**
-     - `STUDENT`: Consulta pública/personalizada do mapa, agenda e seleção de turma no Guia Inteligente.
-     - `PROFESSOR`: Consulta de mapa e agenda docente (vinculado a `Professor` via `professorProfile`).
-     - `ADMIN`: Permissão exclusiva (`requireAdmin` — `RN08`) para registrar `OperationalChange`, aplicar/liberar `Impediment`, executar CRUDs estruturais/acadêmicos e auditar o histórico.
+   - **Papéis (`Role`):** `STUDENT` (consulta geral do mapa e agenda da sua turma), `PROFESSOR` (consulta com foco na agenda docente) e `ADMIN` (gestão de salas, transferências, impedimentos e CRUDs).
 2. **`AuditHistory` (Histórico Auditável — tabela `audit_history`):**
-   - **Papel:** Trilha de auditoria *append-only* (`RN09`, `US51`) que registra tanto intervenções humanas (`origin: MANUAL_ADMIN`, com `userId`) quanto eventos disparados pelo agendador temporal (`origin: AUTOMATIC_ENGINE`, `userId: null`, gerados por `shiftScheduler.ts` às `19:15`, `20:55`, `21:10` e `22:50`).
+   - **Papel:** Trilha de auditoria cronológica e imutável (`append-only`, `RN09`), registrando alterações manuais da administração (`origin: MANUAL_ADMIN`) e eventos automáticos de virada de horário noturno disparados pelo scheduler (`origin: AUTOMATIC_ENGINE`).
 
 ---
 
-## 4. Motor de Ocupação, Status Derivado e Contratos de Runtime
+## 4. Motor de Ocupação e Árvore de Precedência de 6 Níveis
 
-### 4.1. Árvore de Precedência do Status de Ocupação (`OccupancyEngineService`)
-
-No código (`backend/src/services/OccupancyEngineService.ts` e `backend/src/types/occupancy.types.ts`), o resultado da avaliação de cada `Environment` em um `timestamp` (convertido para `America/Sao_Paulo` via `extractSaoPauloParts`) produz o contrato **`EvaluatedEnvironmentDTO`**, cuja propriedade `status` (`EnvironmentPhysicalStatus`) obedece à seguinte **árvore estrita de 6 níveis de precedência**:
+No backend (`backend/src/services/OccupancyEngineService.ts`), o cálculo do estado físico de cada ambiente para um determinado instante `timestamp` no fuso `America/Sao_Paulo` gera o contrato **`EvaluatedEnvironmentDTO`**, seguindo rigorosamente a **árvore de 6 níveis de precedência**:
 
 ```mermaid
 flowchart TD
     Start(["Avaliar Ambiente (env, timestamp em America/Sao_Paulo)"]) --> L1{"Nível 1: !env.isActive?"}
-    L1 -- Sim --> S_INACTIVE["status = INACTIVE<br/>Cor: GRAY (#6b7280) • Precedência 1 (RN06)"]
+    L1 -- Sim --> S_INACTIVE["status = INACTIVE<br/>Cor: Cinza (#6b7280) • Precedência 1 (RN06)"]
     L1 -- Não --> L2{"Nível 2: Possui Impediment ativo<br/>com severity == UNUSABLE?"}
-    L2 -- Sim --> S_UNUSABLE["status = UNUSABLE<br/>Cor: RED (#ef4444) • Precedência 2 (RN07)<br/>Anexa activeImpediment + activeChange de saída"]
+    L2 -- Sim --> S_UNUSABLE["status = UNUSABLE<br/>Cor: Vermelho (#ef4444) • Precedência 2 (RN07)<br/>Anexa activeImpediment e transferências de saída"]
     L2 -- Não --> L3{"Nível 3: Possui Impediment ativo<br/>com severity == BLOCKED?"}
-    L3 -- Sim --> S_BLOCKED["status = BLOCKED<br/>Cor: YELLOW (#eab308) • Precedência 3 (RN05)<br/>Anexa activeImpediment + activeChange de saída"]
-    L3 -- Não --> L4{"Nível 4: Recebe ROOM_TRANSFER ativa<br/>(transferredChanges) neste dia/horário?"}
-    L4 -- Sim --> S_OCC_TRANS["status = OCCUPIED<br/>Cor: BLUE (#3b82f6) • Precedência 4 (RN04)<br/>currentOccupation (isTransferred=true) + activeChange (INCOMING_TRANSFER)"]
+    L3 -- Sim --> S_BLOCKED["status = BLOCKED<br/>Cor: Amarelo (#eab308) • Precedência 3 (RN05)<br/>Anexa activeImpediment"]
+    L3 -- Não --> L4{"Nível 4: Recebe ROOM_TRANSFER ativa<br/>(transferredChanges) no dia/horário?"}
+    L4 -- Sim --> S_OCC_TRANS["status = OCCUPIED<br/>Cor: Azul (#3b82f6) • Precedência 4 (RN04)<br/>currentOccupation (isTransferred=true)"]
     L4 -- Não --> L5{"Nível 5: Possui Schedule oficial ativa<br/>neste dia/horário SEM OperationalChange ativa?"}
-    L5 -- Sim --> S_OCC_OFF["status = OCCUPIED<br/>Cor: BLUE (#3b82f6) • Precedência 5<br/>currentOccupation (isTransferred=false) + activeChange = null"]
-    L5 -- Não --> S_FREE["status = FREE<br/>Cor: GREEN (#22c55e) • Precedência 6 (RN11)<br/>currentOccupation = null (mantém activeChange se houve saída/cancelamento)"]
+    L5 -- Sim --> S_OCC_OFF["status = OCCUPIED<br/>Cor: Azul (#3b82f6) • Precedência 5 (RN01)<br/>currentOccupation (isTransferred=false)"]
+    L5 -- Não --> S_FREE["status = FREE<br/>Cor: Verde (#22c55e) • Precedência 6 (RN11)<br/>Ambiente disponível"]
 ```
 
-### 4.2. Matriz de Estados Físicos (`EnvironmentPhysicalStatus`)
+### 4.1. Matriz de Estados e Apresentação
 
-| Nível | Status (`status`) | Rótulo (`statusLabel`) | Cor Visual (`visualColor` / `hexColor`) | Regra de Domínio | Contexto Anexado no DTO (`EvaluatedEnvironmentDTO`) |
-| :---: | :--- | :--- | :--- | :---: | :--- |
-| **1** | `INACTIVE` | `Inativo` | `GRAY` (`#6b7280`) | `RN06` | `currentOccupation: null`, `activeChange: null`, `activeImpediment: null`, `nextScheduledOccupation: null` |
-| **2** | `UNUSABLE` | `Inutilizável` | `RED` (`#ef4444`) | `RN07` | `activeImpediment` (`UNUSABLE`), `activeChange` (`OUTGOING_TRANSFER` ou `CANCELLATION` se houver) |
-| **3** | `BLOCKED` | `Impedido` | `YELLOW` (`#eab308`) | `RN05` | `activeImpediment` (`BLOCKED`), `activeChange` (`OUTGOING_TRANSFER` se aula foi realocada), `nextScheduledOccupation` |
-| **4** | `OCCUPIED` | `Ocupado` | `BLUE` (`#3b82f6`) | `RN04` | `currentOccupation` (`isTransferred: true`, apontando `originEnvironmentCode`), `activeChange` (`INCOMING_TRANSFER`) |
-| **5** | `OCCUPIED` | `Ocupado` | `BLUE` (`#3b82f6`) | `RN01` | `currentOccupation` (`isTransferred: false`, aula da grade oficial), `activeChange: null` |
-| **6** | `FREE` | `Livre` | `GREEN` (`#22c55e`) | `RN11` | `currentOccupation: null`, `activeChange` (preenchido caso a sala esteja livre por `CANCELLATION` ou `OUTGOING_TRANSFER` sem bloqueio físico) |
+| Nível | Status Físico | Rótulo | Cor no Mapa | Regra de Negócio | Conteúdo Anexado no DTO (`EvaluatedEnvironmentDTO`) |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| **1** | `INACTIVE` | Inativo | Cinza (`#6b7280`) | `RN06` | `currentOccupation: null`, `activeImpediment: null`, `activeChange: null` |
+| **2** | `UNUSABLE` | Inutilizável | Vermelho (`#ef4444`) | `RN07` | `activeImpediment` (`UNUSABLE`), transferências ativas de saída vinculadas |
+| **3** | `BLOCKED` | Impedido | Amarelo (`#eab308`) | `RN05` | `activeImpediment` (`BLOCKED`), transferências ativas de saída vinculadas |
+| **4** | `OCCUPIED` | Ocupado | Azul (`#3b82f6`) | `RN04` | `currentOccupation` (`isTransferred: true`, apontando sala de origem), `activeChange` (`INCOMING_TRANSFER`) |
+| **5** | `OCCUPIED` | Ocupado | Azul (`#3b82f6`) | `RN01` | `currentOccupation` (`isTransferred: false`, aula regular), `activeChange: null` |
+| **6** | `FREE` | Livre | Verde (`#22c55e`) | `RN11` | `currentOccupation: null`, `activeChange` (preenchido caso liberada por transferência ou cancelamento) |
 
-### 4.3. Contratos e *ViewModels* Derivados no Frontend
+---
 
-Além dos 12 modelos persistidos no Prisma e do `EvaluatedEnvironmentDTO` retornado pelo motor, o frontend transforma essas entidades em três contratos de visualização principais:
+## 5. Projeções e ViewModels no Frontend
 
-1. **`SpatialLandmarkInfo` (`frontend/src/constants/spatial/spatialTypes.ts` / `buildSpatialNodes.ts`):**
-   - Une `RawSpatialRoomDef` (geometria SVG `[bx, by, deg]`, `[lx, ly]`, `targetX`, `targetY`, `routeWaypoints`) com `EvaluatedEnvironmentDTO` (`evaluatedEnv`), expondo campos prontos para renderização nas bolinhas (`MapRoomNode`), no tooltip (`MapHoverTooltip`) e no card lateral (`MapRoomDetailsCard`).
-2. **`StudentSmartGuideInfo` (`frontend/src/components/map/useMapSearchAndGuide.ts`):**
-   - Representa o estado contextual da turma selecionada pelo estudante (`mode: 'HAPPENING_NOW' | 'UPCOMING_TODAY'`), vinculando o `EvaluatedEnvironmentDTO` efetivo com `subjectName`, `professorName`, `startTime`, `endTime`, `isTransferred` e `originRoomCode`.
-3. **`AgendaItemDTO` & `AgendaAlertBanner` (`frontend/src/types/api.ts` + `backend/src/services/ScheduleService.ts`):**
-   - Projetam cada `Schedule` para a visão de grade semanal (`AgendaPage.tsx`), diferenciando explicitamente `plannedEnvironment` (sala original da grade) de `effectiveEnvironment` (sala efetiva após `ROOM_TRANSFER`) com `operationalStatus: 'NORMAL' | 'TRANSFERRED' | 'CANCELLED'`.
+No frontend, esses dados do domínio são adaptados em três modelos de apresentação principais:
+
+1. **`SpatialLandmarkInfo` (`spatialTypes.ts` + `buildSpatialNodes.ts`):**
+   - Combina a geometria do nó SVG (`originX`, `originY`, `rotationDeg`, `localX`, `localY`, waypoints de rota) com o DTO `EvaluatedEnvironmentDTO`, expondo propriedades prontas para o nó vetorial (`MapRoomNode`) e para o card de detalhes (`MapRoomDetailsCard`).
+2. **`StudentSmartGuideInfo` (`useMapSearchAndGuide.ts`):**
+   - Projeta a situação da turma do estudante logado (`HAPPENING_NOW` ou `UPCOMING_TODAY`), facilitando a localização da sala e traçado de rotas.
+3. **`AgendaItemDTO` (`ScheduleService.ts` / `types/api.ts`):**
+   - Projeta cada alocação oficial da semana na visão do estudante/docente, diferenciando claramente a sala planejada (`plannedEnvironment`) da sala efetiva (`effectiveEnvironment`) e indicando o status operacional (`NORMAL`, `TRANSFERRED`, `CANCELLED`).

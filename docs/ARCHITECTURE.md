@@ -1,39 +1,48 @@
 # Arquitetura do Sistema — UNIFIO Occupancy System
 
-> **Escopo deste Documento:** Auditoria arquitetural do repositório atual (`MVP de Gerenciamento e Visualização da Ocupação de Ambientes Acadêmicos — UNIFIO`), detalhando: (1) a stack tecnológica exata utilizada hoje, (2) a organização atual de pastas e árvore de componentes após a modularização da camada de mapa e (3) o funcionamento da renderização espacial 2D e do fluxo de dados ponta a ponta.
+> **Escopo deste Documento:** Auditoria e especificação arquitetural completa do repositório (`MVP de Gerenciamento e Visualização da Ocupação de Ambientes Acadêmicos — UNIFIO`), detalhando:
+> 1. A **stack tecnológica exata** utilizada hoje (infraestrutura, containerização, banco, backend e frontend);
+> 2. A **organização atual de pastas e árvore de componentes** após as modularizações das camadas de mapa e CRUD;
+> 3. O **funcionamento da renderização espacial 2D** (blocos, salas, modais/painéis de detalhes) e o **fluxo de dados ponta a ponta**.
 
 ---
 
 ## 1. Stack Tecnológica Atual
 
-O projeto está estruturado como um **monorepo** contendo dois pacotes independentes (`/backend` e `/frontend`), orquestrados localmente com um banco de dados containerizado via Docker Compose.
+O sistema adota uma arquitetura **monorepo modular** composta por dois pacotes principais (`/backend` e `/frontend`), orquestrados em contêineres Docker isolados com proxy reverso Nginx e banco de dados PostgreSQL.
 
-### 1.1. Infraestrutura e Banco de Dados
+### 1.1. Infraestrutura, Containerização e Banco de Dados
+
 | Camada | Tecnologia / Versão | Configuração e Papel no Sistema |
 | :--- | :--- | :--- |
-| **Banco Relacional** | **PostgreSQL 16** (`postgres:16-alpine`) | Persistência relacional transacional configurada em `docker-compose.yml` na porta `5432` com timezone nativo `TZ: America/Sao_Paulo`. |
-| **ORM & Migrations** | **Prisma ORM** (`^6.5.0`) | Mapeamento objeto-relacional (`backend/prisma/schema.prisma` com 12 models e 5 enums), geração de tipos estáticos (`@prisma/client`) e script de carga inicial (`backend/prisma/seed.ts`). |
+| **Banco Relacional** | **PostgreSQL 16** (`postgres:16-alpine`) | Persistência transacional configurada no `docker-compose.yml` (`unifio-mapa-db`). Porta `5432` exposta exclusivamente na rede interna (`unifio-internal`). Timezone nativo `TZ: America/Sao_Paulo` com volume persistente `postgres_data`. |
+| **ORM & Migrations** | **Prisma ORM** (`^6.5.0`) | Mapeamento objeto-relacional (`backend/prisma/schema.prisma` com 12 models relacionais e 5 enums), geração de tipos estáticos (`@prisma/client`) e script de carga inicial institucional (`backend/prisma/seed.ts`). |
+| **Containerização** | **Docker & Docker Compose** (Multi-Stage) | `Dockerfile` estruturado em 4 estágios (`frontend-build`, `backend-build`, `api` e `web`). `docker-compose.yml` orquestra três serviços: `unifio-mapa-web` (porta `8080:80`), `unifio-mapa-api` (porta interna `3333`) e `unifio-mapa-db`. |
+| **Proxy Reverso & Web Server** | **Nginx Stable Alpine** (`nginx:stable-alpine`) | Em `nginx.conf`: serve a SPA React com roteamento interno (`try_files $uri $uri/ /index.html`), compressão Gzip (nível 6), cache imutável de 1 ano para `/assets/*`, cache de 30 dias para mídia e faz proxy reverso de `/api/` e `/socket.io/` para `http://unifio-mapa-api:3333`. |
+| **Topologia de Redes** | **Docker Networks** (`proxy-network` + `unifio-internal`) | `unifio-internal` (bridge privada para API e DB) e `proxy-network` (rede externa para integração com Nginx Proxy Manager / Cloudflare Tunnels). |
 
 ### 1.2. Backend (`/backend`)
+
 | Categoria | Pacote / Versão | Utilização Atual |
 | :--- | :--- | :--- |
-| **Runtime & Linguagem** | **Node.js** + **TypeScript** (`^5.7.3`) | Compilação `ES2022` / `CommonJS` com `strict: true` (`backend/tsconfig.json`). Execução em desenvolvimento via `tsx watch` (`^4.19.3`). |
-| **Framework HTTP** | **Express** (`^4.21.2`) + **CORS** (`^2.8.5`) | API REST sob o prefixo `/api/v1` (`backend/src/app.ts` e `backend/src/routes/index.ts`) com tratamento centralizado de erros (`error.middleware.ts`). |
-| **Tempo Real (WebSockets)** | **Socket.IO** (`^4.8.1`) | Acoplado ao `http.Server` nativo (`backend/src/websocket/socket.ts`), emitindo os eventos `occupancy:connected` e `occupancy:updated`. |
-| **Agendador Temporal** | **Polling Nativo (`setInterval`)** | Em `backend/src/websocket/shiftScheduler.ts`: verifica a cada `15s` o relógio em `America/Sao_Paulo` para disparar viradas automáticas de turno (`19:15`, `20:55`, `21:10`, `22:50`), gravando `AuditHistory` (`AUTOMATIC_ENGINE`) e emitindo broadcast WebSocket. |
-| **Validação de Contratos** | **Zod** (`^3.24.2`) | Validação de *payloads* e parâmetros nos *controllers* (`AuthController`, `CrudController`, `OperationController`, `ScheduleController`). |
-| **Autenticação & Segurança** | **jsonwebtoken** (`^9.0.2`) + **bcryptjs** (`^2.4.3`) | Autenticação *stateless* via Bearer JWT (`exp: 12h`), hash de senhas com *salt rounds = 10* e *middlewares* `authenticate` e `requireAdmin`. |
+| **Runtime & Linguagem** | **Node.js 22** + **TypeScript** (`^5.7.3`) | Compilação `ES2022` / `CommonJS` com `strict: true` (`backend/tsconfig.json`). Em desenvolvimento roda via `tsx watch` (`^4.19.3`); em produção executa código compilado em `dist/src/server.js`. |
+| **Framework HTTP** | **Express** (`^4.21.2`) + **CORS** (`^2.8.5`) | API REST sob o prefixo `/api/v1` (`backend/src/app.ts` e `backend/src/routes/index.ts`) com tratamento centralizado de exceções (`error.middleware.ts`). |
+| **Tempo Real (WebSockets)** | **Socket.IO** (`^4.8.1`) | Integrado ao `http.Server` nativo em `backend/src/websocket/socket.ts`, emitindo os eventos `occupancy:connected` e `occupancy:updated`. |
+| **Agendador Temporal** | **Polling Nativo (`setInterval`)** | Em `backend/src/websocket/shiftScheduler.ts`: monitora a cada `15s` o relógio no fuso `America/Sao_Paulo` para acionar as viradas automáticas de turno (`19:15`, `20:55`, `21:10`, `22:50`), persistindo `AuditHistory` (`AUTOMATIC_ENGINE`) e disparando broadcast via WebSocket. |
+| **Validação de Contratos** | **Zod** (`^3.24.2`) | Validação de esquemas e *payloads* nos controladores (`AuthController`, `CrudController`, `OperationController`, `ScheduleController`). |
+| **Autenticação & Segurança** | **jsonwebtoken** (`^9.0.2`) + **bcryptjs** (`^2.4.3`) | Autenticação *stateless* via Bearer JWT (`exp: 12h`), hash de senhas (*salt rounds = 10*) e filtros de rota `authenticate` e `requireAdmin`. |
 
 ### 1.3. Frontend (`/frontend`)
+
 | Categoria | Pacote / Versão | Utilização Atual |
 | :--- | :--- | :--- |
-| **Biblioteca UI & Bundler** | **React** (`^18.3.1`) + **Vite** (`^6.1.0`) | SPA React 18 em TypeScript (`strict: true`) empacotada via `@vitejs/plugin-react` (`^4.3.4`) na porta `5173`. |
-| **Estilização** | **TailwindCSS** (`^3.4.17`) + **CSS Nativo** | Utilitários Tailwind com paleta customizada (`unifio.*` e `occupancy.*` em `tailwind.config.js`), PostCSS/Autoprefixer e animações CSS/SVG (`pulse-ring`, `dash`, `.smooth-transition`) em `src/index.css`. |
-| **Iconografia** | **Lucide React** (`^0.475.0`) | Ícones vetoriais utilizados na barra superior, filtros, tooltips, cards de detalhes e painéis administrativos. |
-| **Estado de Servidor (Cache)** | **TanStack React Query** (`^5.66.0`) | Gerenciamento de estado assíncrono (`staleTime: 10_000ms`, `retry: 1`, `refetchOnWindowFocus: false`), com chaves `['occupancy', ...]`, `['agenda', ...]`, `['active-operations']`, `['audit-history', ...]`, `['blocks']` e `['academic-catalog']`. |
-| **Cliente HTTP** | **Axios** (`^1.7.9`) | Instância centralizada (`apiClient` em `src/services/api.ts`) com *interceptor* de requisição para injeção automática do header `Authorization: Bearer <token>`. |
-| **Tempo Real (Client)** | **Socket.IO Client** (`^4.8.1`) | Singleton em `src/services/socket.ts` escutado por `App.tsx` para invalidar as *queries* do TanStack Query sempre que `occupancy:updated` é recebido. |
-| **Estado Local / Sessão** | **React Context API + `localStorage`** | `AuthContext.tsx` gerencia o usuário logado (`unifio_occupancy_jwt`), a turma selecionada pelo estudante (`unifio_student_class_group`) e o modal nativo `<dialog>` de login. **Não há biblioteca de roteamento URL** (ex: `react-router-dom`); a navegação entre as telas secundárias ocorre via estado `activeOverlay` (`'AGENDA' | 'OPERATIONS' | 'HISTORY_CRUD' | null`) em `App.tsx`. |
+| **Biblioteca UI & Bundler** | **React** (`^18.3.1`) + **Vite** (`^6.1.0`) | SPA React 18 baseada em TypeScript (`strict: true`) empacotada via `@vitejs/plugin-react` (`^4.3.4`). |
+| **Estilização** | **TailwindCSS** (`^3.4.17`) + **CSS Nativo** | Utilitários Tailwind com paleta temática institucional (`unifio.*` e `occupancy.*` em `tailwind.config.js`), PostCSS/Autoprefixer e animações CSS/SVG personalizadas (`pulse-ring`, `dash`, `.smooth-transition`) em `src/index.css`. |
+| **Iconografia** | **Lucide React** (`^0.475.0`) | Ícones vetoriais em toda a interface (barra superior, filtros, tooltips, cards de detalhes, timeline e painéis administrativos). |
+| **Estado de Servidor (Cache)** | **TanStack React Query** (`^5.66.0`) | Gerenciamento de dados assíncronos (`staleTime: 10_000ms`, `retry: 1`, `refetchOnWindowFocus: false`), com chaves de cache: `['occupancy', ...]`, `['agenda', ...]`, `['active-operations']`, `['audit-history', ...]`, `['blocks']` e `['academic-catalog']`. |
+| **Cliente HTTP** | **Axios** (`^1.7.9`) | Instância centralizada (`apiClient` em `src/services/api.ts`) com interceptor de requisição para anexar automaticamente o cabeçalho `Authorization: Bearer <token>`. |
+| **Tempo Real (Client)** | **Socket.IO Client** (`^4.8.1`) | Conexão singleton em `src/services/socket.ts` escutada em `App.tsx` para invalidar as *queries* do TanStack Query sempre que o evento `occupancy:updated` é recebido. |
+| **Estado Local / Sessão** | **React Context API + `localStorage`** | `AuthContext.tsx` gerencia a sessão do usuário (`unifio_occupancy_jwt`), a turma padrão selecionada pelo estudante (`unifio_student_class_group`) e o modal `<dialog>` de login. **Não há biblioteca de rotas URL** (ex: `react-router-dom`); a navegação para telas secundárias ocorre via estado `activeOverlay` (`'AGENDA' | 'OPERATIONS' | 'HISTORY_CRUD' | null`) em `App.tsx`. |
 
 ---
 
@@ -43,22 +52,26 @@ O projeto está estruturado como um **monorepo** contendo dois pacotes independe
 
 ```text
 ProjetoIntegrador/
-├── docker-compose.yml                        # Container PostgreSQL 16 (TZ=America/Sao_Paulo)
+├── Dockerfile                                # Build multi-stage (frontend-build, backend-build, api, web)
+├── docker-compose.yml                        # Orquestração de 3 serviços: unifio-mapa-web, api e db
+├── nginx.conf                                # Configuração do Nginx (SPA fallback, Gzip, cache e proxy)
 ├── AGENTS.md                                 # Diretrizes de arquitetura, limites de linhas e comandos
-├── README.md                                 # Instruções de execução e credenciais de seed
-├── docs/                                     # Documentação arquitetural, domínio e dívida técnica
-│   ├── ARCHITECTURE.md
-│   ├── DOMAIN.md
-│   └── TECH_DEBT.md
+├── README.md                                 # Instruções de setup, execução e credenciais padrão
+├── .dockerignore                             # Exclusões de build Docker
+├── .env.example                              # Variáveis de ambiente de exemplo
+├── docs/                                     # Documentação viva do sistema
+│   ├── ARCHITECTURE.md                       # Stack, estrutura e fluxo de dados
+│   ├── DOMAIN.md                             # Modelo relacional, regras e DTOs de domínio
+│   └── TECH_DEBT.md                          # Auditoria de débitos técnicos, riscos e bugs
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma                     # 12 models relacionais e 5 enums no PostgreSQL
-│   │   └── seed.ts                           # Carga oficial de Engenharia de Software (UNIFIO)
+│   │   ├── schema.prisma                     # 12 modelos relacionais e 5 enums no PostgreSQL
+│   │   └── seed.ts                           # Carga oficial de Engenharia de Software UNIFIO
 │   └── src/
 │       ├── config/
-│       │   ├── env.ts                        # Variáveis de ambiente e fallbacks de desenvolvimento
-│       │   └── prisma.ts                     # Singleton do PrismaClient
-│       ├── controllers/                      # Camada HTTP + validação de entrada via Zod
+│       │   ├── env.ts                        # Configurações de ambiente e segredos
+│       │   └── prisma.ts                     # Instância singleton do PrismaClient
+│       ├── controllers/                      # Camada HTTP e validação via Zod
 │       │   ├── AuditController.ts
 │       │   ├── AuthController.ts
 │       │   ├── CrudController.ts
@@ -66,107 +79,109 @@ ProjetoIntegrador/
 │       │   ├── OperationController.ts
 │       │   └── ScheduleController.ts
 │       ├── middlewares/
-│       │   ├── auth.middleware.ts            # Validação JWT (authenticate) e RBAC (requireAdmin)
-│       │   └── error.middleware.ts           # Tratamento global (AppError, ZodError, Prisma P2002)
-│       ├── repositories/                     # Consultas Prisma com includes profundos
+│       │   ├── auth.middleware.ts            # Validação de JWT e RBAC (requireAdmin)
+│       │   └── error.middleware.ts           # Tratamento global de erros
+│       ├── repositories/                     # Consultas Prisma com projeções e includes
 │       │   ├── audit.repository.ts
 │       │   ├── environment.repository.ts
 │       │   ├── schedule.repository.ts
 │       │   └── user.repository.ts
 │       ├── routes/
-│       │   └── index.ts                      # Definição de todos os endpoints sob /api/v1
-│       ├── services/                         # Regras de negócio e orquestração transacional
+│       │   └── index.ts                      # Centralização de endpoints sob /api/v1
+│       ├── services/                         # Regras de negócio e transações
 │       │   ├── AuthService.ts
 │       │   ├── CrudService.ts
-│       │   ├── OccupancyEngineService.ts     # Motor dinâmico de ocupação (6 níveis de precedência)
-│       │   ├── OperationService.ts           # Registro transacional de transferências/impedimentos
-│       │   └── ScheduleService.ts            # Consulta de agenda e alocação de horários oficiais
+│       │   ├── OccupancyEngineService.ts     # Motor de ocupação (6 níveis de precedência)
+│       │   ├── OperationService.ts           # Registro transacional de alterações operacionais
+│       │   └── ScheduleService.ts            # Consulta de agenda e alocações de grade
 │       ├── types/
-│       │   └── occupancy.types.ts            # DTOs de saída do Motor de Ocupação
+│       │   └── occupancy.types.ts            # DTOs tipados do Motor de Ocupação
 │       ├── utils/
-│       │   ├── errors.ts                     # Classe AppError
-│       │   └── timezone.ts                   # Conversão estrita para America/Sao_Paulo (Intl)
+│       │   ├── errors.ts                     # Classe AppError padronizada
+│       │   └── timezone.ts                   # Utilitários de fuso horário America/Sao_Paulo
 │       ├── websocket/
-│       │   ├── shiftScheduler.ts             # Polling de virada de horários noturnos (15s)
-│       │   └── socket.ts                     # Servidor Socket.IO e broadcast occupancy:updated
-│       ├── app.ts                            # Configuração do Express e middlewares
-│       └── server.ts                         # Bootstrap HTTP + Socket.IO + ShiftScheduler
+│       │   ├── shiftScheduler.ts             # Monitoramento de virada de horários (15s)
+│       │   └── socket.ts                     # Servidor Socket.IO e emissão de eventos
+│       ├── app.ts                            # Montagem do Express, CORS e rotas
+│       └── server.ts                         # Inicialização do servidor HTTP, WebSocket e Scheduler
 └── frontend/
     └── src/
         ├── components/
-        │   ├── CampusMap2D.tsx               # Orquestrador do mapa SVG 2D, filtros visuais e rota
-        │   ├── history-crud/                 # Subcomponentes e hook do Painel de Auditoria e CRUDs
-        │   │   ├── index.ts                  # Barrel export dos componentes e tipos de History & CRUD
-        │   │   ├── historyCrudConstants.ts   # Constantes e tipos auxiliares de formulários e filtros
-        │   │   ├── useHistoryAndCrud.ts      # Hook de queries e mutações de auditoria, ambientes e catálogo
-        │   │   ├── AuditTimelineTab.tsx      # Sub-aba de Timeline Auditável (US51)
+        │   ├── CampusMap2D.tsx               # Container principal do mapa SVG 2D e rotas
+        │   ├── history-crud/                 # Painel modular de Auditoria e CRUDs (US51)
+        │   │   ├── index.ts                  # Barrel export do módulo
+        │   │   ├── historyCrudConstants.ts   # Constantes, tipos e abas
+        │   │   ├── useHistoryAndCrud.ts      # Hook de queries e mutações administrativas
+        │   │   ├── AuditTimelineTab.tsx      # Sub-aba da Linha do Tempo Auditável
         │   │   ├── EnvironmentsCrudTab.tsx   # Sub-aba de Estrutura Física & Salas
         │   │   ├── AcademicCrudTab.tsx       # Sub-aba container de Cadastros Acadêmicos
-        │   │   ├── OfficialScheduleAllocationForm.tsx # Formulário de Alocação na Grade Oficial
-        │   │   └── AcademicCatalogForms.tsx  # Formulários de Docente, Disciplina e Vínculo (Lesson)
-        │   └── map/                          # Subcomponentes modulares e hooks do Mapa e HUD
-        │       ├── index.ts                  # Barrel export dos componentes e hooks de mapa
-        │       ├── useMapPanZoom.ts          # Hook imperativo de câmera, pan, zoom e pinch-to-zoom
-        │       ├── useMapSearchAndGuide.ts   # Hook de query de ocupação, busca textual e Guia do Aluno
-        │       ├── MapSvgDefs.tsx            # Definições SVG (<defs>, padrões, gradientes e sombras)
-        │       ├── MapBaseTerrainLayer.tsx   # Camada SVG topográfica (BR-153, anel viário, portaria)
-        │       ├── MapBlocksLayer.tsx        # Camada SVG dos blocos (Blocos 1–7, LASP, Giovanelli, anexos)
-        │       ├── MapRoomNode.tsx           # Nó SVG individual de sala ("bolinha", ripples, selos)
-        │       ├── MapHoverTooltip.tsx       # Card flutuante de hover sobre a sala (desktop)
-        │       ├── MapFloatingHeader.tsx     # Barra superior flutuante (container de busca e filtros)
-        │       ├── MapHeaderQuickActions.tsx # Botões rápidos (Simulador, Agenda, Operações, CRUD, Login)
-        │       ├── MapTimeSimulatorPopover.tsx # Popover de simulação de data/hora e presets de turno
-        │       ├── MapFilterBar.tsx          # Seletor rápido de turma + chips de filtro por status/bloco
-        │       ├── MapSearchDropdown.tsx     # Dropdown de resultados da busca instantânea
-        │       ├── MapStudentGuideCard.tsx   # Card flutuante "Aula Agora / Próxima Aula" do estudante
-        │       ├── MapZoomControls.tsx       # Botões flutuantes de zoom (+ / - / Centralizar)
-        │       ├── MapRoomDetailsCard.tsx    # Painel lateral #room-card com detalhes da sala e rota
-        │       ├── MapRoomChangesAccordion.tsx # Acordeão <details> de alterações e liberação rápida
-        │       └── MapStatusLegend.tsx       # Legenda flutuante de cores de status
+        │   │   ├── OfficialScheduleAllocationForm.tsx # Formulário de alocação de grade
+        │   │   └── AcademicCatalogForms.tsx  # Formulários de Docente, Disciplina e Vínculo
+        │   └── map/                          # Subcomponentes e hooks modulares do Mapa e HUD
+        │       ├── index.ts                  # Barrel export do mapa
+        │       ├── useMapPanZoom.ts          # Hook de câmera imperativa (pan, zoom, pinch)
+        │       ├── useMapSearchAndGuide.ts   # Hook de busca instantânea e Guia do Aluno
+        │       ├── MapSvgDefs.tsx            # Definições SVG (gradientes, filtros, sombras)
+        │       ├── MapBaseTerrainLayer.tsx   # Camada de vias, BR-153, portaria e áreas verdes
+        │       ├── MapBlocksLayer.tsx        # Camada vetorial dos blocos rotacionados
+        │       ├── MapRoomNode.tsx           # Bolinhas interativas das salas e status
+        │       ├── MapHoverTooltip.tsx       # Tooltip flutuante no hover (desktop)
+        │       ├── MapFloatingHeader.tsx     # Barra superior com busca, filtros e simulador
+        │       ├── MapHeaderQuickActions.tsx # Botões de acesso rápido da barra superior
+        │       ├── MapTimeSimulatorPopover.tsx # Popover de simulação temporal
+        │       ├── MapFilterBar.tsx          # Seletor de turma e chips de filtros
+        │       ├── MapSearchDropdown.tsx     # Dropdown de busca com foco direto
+        │       ├── MapStudentGuideCard.tsx   # Card flutuante de aula atual/próxima
+        │       ├── MapZoomControls.tsx       # Botões flutuantes de controle de zoom
+        │       ├── MapRoomDetailsCard.tsx    # Card lateral com informações detalhadas da sala
+        │       ├── MapRoomChangesAccordion.tsx # Acordeão de alterações operacionais ativas
+        │       └── MapStatusLegend.tsx       # Legenda de cores dos status físicos
         ├── constants/
-        │   ├── mapConfig.ts                  # Configurações de câmera, chips, cores e geometria dos blocos
-        │   ├── spatialDefinitions.ts         # Barrel re-export de compatibilidade para definições espaciais
-        │   └── spatial/                      # Catálogo geoespacial modularizado e adaptador de domínio
+        │   ├── mapConfig.ts                  # Geometria dos blocos, vias, câmera e chips
+        │   ├── spatialDefinitions.ts         # Re-export de compatibilidade
+        │   └── spatial/                      # Catálogo geoespacial modularizado
         │       ├── index.ts                  # Barrel export do módulo espacial
-        │       ├── spatialTypes.ts           # Contratos SpatialLandmarkInfo, RawSpatialRoomDef e toWorldCoords()
-        │       ├── centralBlocksRooms.ts     # Catálogo estático dos Blocos Centrais 1, 2 e 3
-        │       ├── campusContextRooms.ts     # Catálogo estático dos Blocos 4, 5, 6, Giovanelli e LASP
-        │       ├── block7Rooms.ts            # Catálogo estático das 7 salas do Bloco 7
-        │       ├── rawSpatialCatalog.ts      # Agregador RAW_SPATIAL_DEFINITIONS
-        │       └── buildSpatialNodes.ts      # Adaptador de domínio buildSpatialNodes() e resolveLiveRoomPresentation()
+        │       ├── spatialTypes.ts           # Tipagens espaciais e função toWorldCoords()
+        │       ├── centralBlocksRooms.ts     # Salas dos Blocos 1, 2 e 3
+        │       ├── campusContextRooms.ts     # Salas dos Blocos 4, 5, 6, LASP e Giovanelli
+        │       ├── block7Rooms.ts            # Salas do Bloco 7
+        │       ├── rawSpatialCatalog.ts      # Agregador estático RAW_SPATIAL_DEFINITIONS
+        │       └── buildSpatialNodes.ts      # Fusão dos dados da API com catálogo estático
         ├── context/
-        │   └── AuthContext.tsx               # Provider de autenticação + Modal <dialog> de Login
+        │   └── AuthContext.tsx               # Contexto de autenticação e modal de login
         ├── pages/
-        │   ├── MapPage.tsx                   # View principal que compõe o CampusMap2D e os painéis HUD
-        │   ├── AgendaPage.tsx                # Painel "Minha Agenda" por dia, turma e docente
-        │   ├── OperationsAdminPage.tsx       # Painel Admin de Transferência, Cancelamento e Impedimento
-        │   └── HistoryAndCrudPage.tsx        # Painel Admin de Timeline Auditável e CRUDs base
+        │   ├── MapPage.tsx                   # View principal do mapa em tela cheia com HUD
+        │   ├── AgendaPage.tsx                # Painel Minha Agenda (por dia, turma e docente)
+        │   ├── OperationsAdminPage.tsx       # Painel de Transferências e Impedimentos
+        │   └── HistoryAndCrudPage.tsx        # Painel de Auditoria e CRUDs Estruturais
         ├── services/
-        │   ├── api.ts                        # Cliente Axios + funções de chamada REST
-        │   └── socket.ts                     # Cliente Socket.IO
+        │   ├── api.ts                        # Cliente Axios e rotas REST tipadas
+        │   └── socket.ts                     # Conexão singleton com Socket.IO
         ├── types/
-        │   └── api.ts                        # Tipagens espelhadas dos DTOs do backend
-        ├── App.tsx                           # AppShell + listener WebSocket + gerenciador de Overlays
-        ├── main.tsx                          # Ponto de entrada + QueryClientProvider
-        └── index.css                         # Diretivas Tailwind + animações SVG
+        │   └── api.ts                        # DTOs e tipagens compartilhadas no frontend
+        ├── App.tsx                           # AppShell, listener WebSocket e overlays
+        ├── main.tsx                          # Bootstrap da aplicação React e QueryClient
+        └── index.css                         # Diretivas Tailwind e animações CSS personalizadas
 ```
 
-### 2.2. Árvore de Componentes e Hooks do Frontend
+---
 
-Abaixo está a hierarquia real de componentes e hooks renderizada pelo React a partir de `src/main.tsx`:
+### 2.2. Árvore de Componentes e Hierarquia de Execução
+
+Abaixo é apresentada a hierarquia real dos componentes React a partir de `src/main.tsx`:
 
 ```mermaid
 flowchart TD
-    Main["main.tsx (QueryClientProvider)"] --> App["App.tsx (App)"]
+    Main["main.tsx (QueryClientProvider)"] --> App["App.tsx (AppShell + WebSocket Listener)"]
     App --> Auth["context/AuthContext.tsx (AuthProvider)"]
-    Auth --> LoginDialog["<dialog> Modal de Login (embutido no AuthProvider)"]
-    Auth --> AppShell["App.tsx (AppShell)"]
+    Auth --> LoginDialog["<dialog> Modal de Login (Nativo)"]
+    Auth --> AppShell["Container do App (Layout Base)"]
 
-    AppShell --> RealtimeToast["Toast Flutuante Socket.IO (lastRealtimeNotice)"]
-    AppShell --> MapPage["pages/MapPage.tsx"]
-    AppShell --> OverlayDialog["Modal de Overlay (activeOverlay !== null)"]
+    AppShell --> RealtimeToast["Toast de Atualização em Tempo Real (Socket.IO)"]
+    AppShell --> MapPage["pages/MapPage.tsx (View Principal)"]
+    AppShell --> OverlayModal["Modal Overlay (activeOverlay !== null)"]
 
-    MapPage -.->|consome| HookSearch["map/useMapSearchAndGuide.ts"]
+    MapPage -.->|utiliza| HookSearch["map/useMapSearchAndGuide.ts"]
     MapPage --> CampusMap2D["components/CampusMap2D.tsx"]
     MapPage --> MapFloatingHeader["map/MapFloatingHeader.tsx"]
     MapPage --> MapStudentGuideCard["map/MapStudentGuideCard.tsx"]
@@ -174,11 +189,11 @@ flowchart TD
     MapPage --> MapRoomDetailsCard["map/MapRoomDetailsCard.tsx (#room-card)"]
     MapPage --> MapStatusLegend["map/MapStatusLegend.tsx"]
 
-    CampusMap2D -.->|consome| HookPanZoom["map/useMapPanZoom.ts"]
+    CampusMap2D -.->|utiliza| HookPanZoom["map/useMapPanZoom.ts"]
     CampusMap2D --> MapSvgDefs["map/MapSvgDefs.tsx"]
     CampusMap2D --> MapBaseTerrainLayer["map/MapBaseTerrainLayer.tsx"]
     CampusMap2D --> MapBlocksLayer["map/MapBlocksLayer.tsx"]
-    CampusMap2D --> RoutePath["<path id='svg-route-path'>"]
+    CampusMap2D --> RoutePath["<path id='svg-route-path'> (Rota Animada)"]
     CampusMap2D --> MapHoverTooltip["map/MapHoverTooltip.tsx"]
 
     MapBlocksLayer --> MapRoomNode["map/MapRoomNode.tsx (Bolinhas das Salas)"]
@@ -190,53 +205,55 @@ flowchart TD
 
     MapRoomDetailsCard --> MapRoomChangesAccordion["map/MapRoomChangesAccordion.tsx"]
 
-    OverlayDialog -->|activeOverlay === 'AGENDA'| AgendaPage["pages/AgendaPage.tsx"]
-    OverlayDialog -->|activeOverlay === 'OPERATIONS'| OperationsAdminPage["pages/OperationsAdminPage.tsx"]
-    OverlayDialog -->|activeOverlay === 'HISTORY_CRUD'| HistoryAndCrudPage["pages/HistoryAndCrudPage.tsx"]
+    OverlayModal -->|activeOverlay === 'AGENDA'| AgendaPage["pages/AgendaPage.tsx"]
+    OverlayModal -->|activeOverlay === 'OPERATIONS'| OperationsAdminPage["pages/OperationsAdminPage.tsx"]
+    OverlayModal -->|activeOverlay === 'HISTORY_CRUD'| HistoryAndCrudPage["pages/HistoryAndCrudPage.tsx"]
 
-    HistoryAndCrudPage -->|Sub-aba 'AUDIT'| AuditTab["Timeline de Auditoria (AuditHistory)"]
-    HistoryAndCrudPage -->|Sub-aba 'ENVIRONMENTS'| EnvTab["CRUD de Ambientes + Ativação Lógica"]
-    HistoryAndCrudPage -->|Sub-aba 'ACADEMIC'| AcadTab["CRUD Docente, Disciplina, Vínculo (Lesson) e Alocação (Schedule)"]
+    HistoryAndCrudPage -->|Aba 'AUDIT'| AuditTab["AuditTimelineTab.tsx"]
+    HistoryAndCrudPage -->|Aba 'ENVIRONMENTS'| EnvTab["EnvironmentsCrudTab.tsx"]
+    HistoryAndCrudPage -->|Aba 'ACADEMIC'| AcadTab["AcademicCrudTab.tsx"]
+    AcadTab --> ScheduleForm["OfficialScheduleAllocationForm.tsx"]
+    AcadTab --> CatalogForms["AcademicCatalogForms.tsx"]
 ```
 
 ---
 
 ## 3. Funcionamento da Visualização Acadêmica e Fluxo de Dados
 
-### 3.1. Renderização Espacial 2D (`MapPage.tsx`, `CampusMap2D.tsx` e Subcomponentes)
+### 3.1. Renderização Espacial 2D (`CampusMap2D.tsx` e Subcomponentes)
 
-A visualização principal adota o padrão **Canvas/Mapa Full-Screen com HUD Flutuante**, dividida em camadas modulares:
+A visualização espacial adota o padrão **Canvas SVG em Tela Cheia com Camadas Desacopladas e HUD Flutuante**:
 
-1. **Viewport SVG e Câmera Imperativa (`CampusMap2D.tsx` + `useMapPanZoom.ts`):**
-   - O componente `CampusMap2D` renderiza `<svg id="campus-svg">` contendo o grupo mestre `<g id="map-viewport" ref={viewportRef}>`.
-   - O hook `useMapPanZoom` mantém o estado de transformação (`scale`, `translateX`, `translateY`, flags de drag e distância de *pinch*) em um `useRef` (`transformRef`) e aplica a matriz diretamente no DOM (`vp.style.transform = translate(Xpx, Ypx) scale(S)`), garantindo 60fps durante o arraste (*pan*) ou *pinch-to-zoom* sem re-renderizar a árvore React a cada movimento.
-   - Os parâmetros de câmera ficam centralizados em `MAP_CAMERA_CONFIG` (`src/constants/mapConfig.ts`), e o hook expõe a API imperativa `CampusMap2DHandle` via `useImperativeHandle`: `focusNode(code)`, `recenterCampus()`, `zoomIn()`, `zoomOut()`, `traceRouteToNode(code)` e `clearRoute()`.
+1. **Câmera Imperativa e Viewport SVG (`useMapPanZoom.ts`):**
+   - O componente `CampusMap2D` renderiza `<svg id="campus-svg">` com o grupo principal `<g id="map-viewport" ref={viewportRef}>`.
+   - Para garantir 60fps durante arrasto (*pan*) e pinça (*pinch-to-zoom*) em dispositivos móveis, o hook `useMapPanZoom` não salva coordenadas em estados React reativos a cada pixel de movimento; ele armazena a matriz em um `useRef` e injeta diretamente no estilo DOM (`transform: translate(Xpx, Ypx) scale(S)`).
+   - O hook expõe via `useImperativeHandle` os métodos: `focusNode(code)`, `recenterCampus()`, `zoomIn()`, `zoomOut()`, `traceRouteToNode(code)` e `clearRoute()`.
 
-2. **Camadas Vetoriais de Terreno, Blocos e Salas (`MapBaseTerrainLayer`, `MapBlocksLayer`, `MapRoomNode`):**
-   - **`MapBaseTerrainLayer.tsx`:** Desenha a grade arquitetônica infinita (`#grid-pattern`), áreas verdes, árvores (`CAMPUS_TREES`), Rodovia BR-153, vias secundárias (`SECONDARY_ROADS`), anel viário circular com setas (`RING_ROAD_ARROWS`), rotatórias, passarelas de pedestres (`PEDESTRIAN_WALKWAYS`), marcador central (`#central-pin`) e Portaria Principal (`#main-entrance`).
-   - **`MapBlocksLayer.tsx`:** Itera sobre `CAMPUS_BLOCKS_CONFIG` (`src/constants/mapConfig.ts`) para posicionar e rotacionar cada edifício (`Bloco 1` a `Bloco 7`, `Giovanelli`, `LASP` e anexos) como um grupo `<g transform="translate(bx, by) rotate(deg)">`.
-   - **`MapRoomNode.tsx`:** Dentro de cada bloco, renderiza cada sala nas coordenadas locais `[lx, ly]` como uma "bolinha" interativa (`<g id="room-{code}">`) composta por:
-     - Um círculo transparente ampliado (`r=28`) para facilitar o toque em telas mobile;
-     - Um anel colorido (`<circle r="16" stroke={ringColor}>`) cuja cor reflete os 5 estados físicos calculados pelo backend (`STATUS_RING_COLORS`):
-       - **Verde (`#22c55e` - `FREE`):** Ambiente livre.
-       - **Azul (`#3b82f6` - `OCCUPIED`):** Em aula (grade oficial ou transferência recebida).
-       - **Amarelo (`#eab308` - `BLOCKED`):** Impedido temporariamente.
-       - **Vermelho (`#ef4444` - `UNUSABLE`):** Inutilizável (prioridade física máxima).
-       - **Cinza (`#6b7280` - `INACTIVE`):** Inativado administrativamente.
-     - Rótulo do código da sala contra-rotacionado (`rotate(${-blockDeg})`) para permanecer sempre na horizontal;
-     - Ondas concêntricas animadas (`<animate attributeName="r">`) quando a sala está selecionada, sob *hover* ou é a sala-alvo da turma do estudante (`isStudentTarget`);
-     - Selo âmbar de transferência (`⇄`) quando `evaluatedEnv.activeChange` está presente e pílula azul `"SUA AULA"` quando `isStudentTarget === true`.
+2. **Geometria dos Blocos e Rotação Trigonométrica (`spatialTypes.ts` + `toWorldCoords`):**
+   - Cada bloco (`CAMPUS_BLOCKS_CONFIG` em `mapConfig.ts`) possui origem global `[bx, by]` e ângulo de rotação `deg` (ex: Bloco 1 com `rotation: -18°`).
+   - Cada sala é posicionada inicialmente em coordenadas locais `[lx, ly]` relativas ao bloco.
+   - A função `toWorldCoords(bx, by, deg, lx, ly)` converte trigonometricamente o ponto local para o sistema de coordenadas global do SVG:
+     $$\text{rad} = \text{deg} \times \frac{\pi}{180}$$
+     $$\text{targetX} = bx + lx \cdot \cos(\text{rad}) - ly \cdot \sin(\text{rad})$$
+     $$\text{targetY} = by + lx \cdot \sin(\text{rad}) + ly \cdot \cos(\text{rad})$$
+   - Essas coordenadas globais são utilizadas para centralizar o foco da câmera e traçar as rotas desde a portaria (`#main-entrance` em `[1465, 1170]`).
 
-3. **Fusão de Dados Estáticos e Dinâmicos (`spatialDefinitions.ts` + `useMapSearchAndGuide.ts`):**
-   - O hook `useMapSearchAndGuide` consulta `GET /api/v1/environments/occupancy?at=...` via TanStack Query (`queryKey: ['occupancy', simulatedAt]`, com *polling* de `30s` quando em tempo real).
-   - A função `buildSpatialNodes(environments)` (`src/constants/spatialDefinitions.ts`) cruza em memória o catálogo geoespacial estático `RAW_SPATIAL_DEFINITIONS` (contendo coordenadas `[bx, by, deg]`, `[lx, ly]`, `walkTime` e `routeWaypoints`) com os `EvaluatedEnvironmentDTO[]` vindos do backend pela chave `code` (`102`, `104`, `208`, `210`, `305`, `705`, `709`, `711`, `712`, `713`, `725`, `730`).
-   - A função `toWorldCoords(bx, by, deg, lx, ly)` aplica rotação trigonométrica 2D para converter a posição local da sala dentro do bloco rotacionado em coordenadas globais `(targetX, targetY)` no SVG, utilizadas tanto pelo foco de câmera quanto pelo traçado da rota animada (`#svg-route-path`).
+3. **Nós Interativos das Salas (`MapRoomNode.tsx`):**
+   - Cada sala é renderizada com um círculo invisível alargado (`r=28`) para atingir a área mínima de toque mobile (evitando cliques acidentais).
+   - O anel visual (`r=16`) adota a cor correspondente ao status calculado pelo backend:
+     - **Verde (`#22c55e` - `FREE`):** Sala disponível.
+     - **Azul (`#3b82f6` - `OCCUPIED`):** Sala em aula (oficial ou transferida).
+     - **Amarelo (`#eab308` - `BLOCKED`):** Sala temporariamente impedida.
+     - **Vermelho (`#ef4444` - `UNUSABLE`):** Sala inutilizável.
+     - **Cinza (`#6b7280` - `INACTIVE`):** Sala inativada administrativamente.
+   - O código numérico da sala (ex: `208`) recebe contra-rotação automática (`rotate(-deg)`) para permanecer sempre na horizontal e legível.
+   - Apresenta anéis pulsantes animados (`pulse-ring`) quando selecionada ou quando é o destino da turma do aluno logado (`isStudentTarget`).
 
-4. **Painéis de Detalhes, Busca, Guia do Aluno e Modais de Overlay:**
-   - **Busca e Filtros (`MapFloatingHeader.tsx`):** Filtra `spatialNodes` instantaneamente no cliente (`MapSearchDropdown`) ou atenua (`opacity: 0.2`, `grayscale(85%)`) no mapa as salas que não correspondem ao chip selecionado em `MapFilterBar`.
-   - **Guia Inteligente do Aluno (`MapStudentGuideCard.tsx`):** A partir da turma selecionada (`studentClassGroup`), `useMapSearchAndGuide` identifica a sala onde ocorre a aula atual (`HAPPENING_NOW`) ou a próxima aula do dia (`UPCOMING_TODAY`), exibindo um card flutuante com alertas de transferência e botões para focar a sala ou traçar a rota desde a portaria.
-   - **Detalhes da Sala (`MapRoomDetailsCard.tsx` + `MapRoomChangesAccordion.tsx`):** Ao clicar em uma bolinha, o card `#room-card` desliza no canto inferior esquerdo exibindo status, disciplina, docente, turma, horário, capacidade, botão **"Como Chegar (Desde a Portaria)"** e, quando aplicável, o acordeão **"Alterações ↓"** com navegação direta entre Sala de Origem e Sala de Destino e botão Admin **"Liberar e Reverter Aula"**.
-   - **Modais de Overlay (`App.tsx`):** Clicar em **Agenda**, **Operações** ou **Histórico & CRUD** renderiza um modal `role="dialog"` sobreposto ao mapa (`z-50 backdrop-blur-md`), preservando o estado do mapa ao fundo e permitindo saltar diretamente de um card da `AgendaPage` para uma sala no mapa via `onInspectRoomInMap(roomCode)`.
+4. **Painéis de Detalhes e HUD Flutuante:**
+   - **`MapFloatingHeader.tsx`:** Abriga a busca instantânea com teclado, o simulador temporal com *presets* e os chips de filtro por status e bloco.
+   - **`MapStudentGuideCard.tsx`:** Detecta automaticamente a aula atual ou próxima da turma selecionada e exibe card flutuante com ações rápidas para focar a sala ou traçar rota.
+   - **`MapRoomDetailsCard.tsx` (`#room-card`):** Painel ancorado no canto inferior que desliza ao selecionar qualquer sala, detalhando capacidade, tipo, disciplina, professor, horários, botão "Como Chegar" e acordeão de transferências/liberações administrativas.
+   - **Modais Overlays (`App.tsx`):** As telas de **Agenda**, **Operações Administrativas** e **Histórico & CRUD** abrem como modais com fundo translúcido sobre o mapa, permitindo retorno imediato ou salto direto para focar qualquer sala inspecionada.
 
 ---
 
@@ -245,39 +262,46 @@ A visualização principal adota o padrão **Canvas/Mapa Full-Screen com HUD Flu
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Aluno / Docente / Admin
-    participant UI as Frontend (MapPage + Hooks + TanStack Query)
-    participant API as Backend API (Express Controllers)
+    actor Usuario as Aluno / Docente / Admin
+    participant UI as Frontend React (MapPage + Hooks)
+    participant Query as TanStack React Query (Cache)
+    participant API as Backend API (Express + Middlewares)
     participant Engine as OccupancyEngineService (RN12)
-    participant OpSvc as OperationService (Transacional)
-    participant DB as PostgreSQL (Prisma ORM)
+    participant OpService as OperationService (Transações)
+    participant DB as PostgreSQL 16 (Prisma ORM)
     participant WS as Socket.IO Server & ShiftScheduler
 
     rect rgb(15, 23, 42)
-    Note over User,DB: Fluxo 1: Consulta Dinâmica de Ocupação (Leitura)
-    User->>UI: Abre o Mapa ou altera o Simulador Temporal (simulatedAt)
-    UI->>API: GET /api/v1/environments/occupancy?at=...
+    Note over Usuario,DB: Fluxo 1: Leitura da Ocupação Dinâmica (Em Tempo Real ou Simulado)
+    Usuario->>UI: Abre o mapa ou seleciona horário no Simulador (simulatedAt)
+    UI->>Query: useQuery(['occupancy', simulatedAt])
+    Query->>API: GET /api/v1/environments/occupancy?at=YYYY-MM-DDTHH:mm:ss-03:00
     API->>Engine: evaluateAllEnvironments({ at })
-    Engine->>Engine: extractSaoPauloParts(at) -> UTC-3 (dayOfWeek, HH:mm)
+    Engine->>Engine: extractSaoPauloParts(at) -> Dia da Semana e HH:mm no fuso UTC-3
     Engine->>DB: environmentRepository.findAllForOccupancy()
-    DB-->>Engine: Environments + Floors/Blocks + Impediments + Schedules + Changes
-    Engine->>Engine: Aplica os 6 Níveis de Precedência (INACTIVE > UNUSABLE > BLOCKED > TRANSFER > OFFICIAL > FREE)
+    DB-->>Engine: Ambientes + Andares/Blocos + Impedimentos + Grades + Alterações
+    Engine->>Engine: Avalia os 6 Níveis de Precedência (INACTIVE > UNUSABLE > BLOCKED > TRANSFER > SCHEDULE > FREE)
     Engine-->>API: OccupancyEvaluationResponse (summary + environments[])
-    API-->>UI: 200 OK (JSON)
-    UI->>UI: buildSpatialNodes() -> Renderiza MapBlocksLayer, MapStudentGuideCard e MapRoomDetailsCard
+    API-->>Query: 200 OK (JSON)
+    Query-->>UI: Cache populado / Dados entregues
+    UI->>UI: buildSpatialNodes() cruza dados da API com catálogo geométrico estático
+    UI->>Usuario: Renderiza bolinhas com cores de status, Guia do Aluno e Card da Sala
     end
 
     rect rgb(30, 41, 59)
-    Note over User,WS: Fluxo 2: Alteração Operacional e Sincronização em Tempo Real (Escrita)
-    User->>UI: Admin registra Transferência (ex: 208 -> 210) + Impedimento
-    UI->>API: POST /api/v1/operations/register (Bearer JWT)
-    API->>OpSvc: registerOperation(input, adminUserId)
-    OpSvc->>Engine: validateEnvironmentAvailabilityForAllocation(destino)
-    Engine-->>OpSvc: Valida RN05 (Blocked), RN06 (Inactive), RN07 (Unusable) e RN10 (Conflito)
-    OpSvc->>DB: prisma.$transaction(Cria Impediment + Cria OperationalChange + Grava AuditHistory)
-    DB-->>OpSvc: Commit Atômico
-    OpSvc->>WS: emitOccupancyUpdated({ trigger: 'MANUAL_ADMIN', ... })
-    WS-->>UI: Broadcast WebSocket 'occupancy:updated'
-    UI->>UI: queryClient.invalidateQueries(['occupancy', 'agenda', 'active-operations', 'audit-history'])
+    Note over Usuario,WS: Fluxo 2: Operação Administrativa e Sincronização em Tempo Real
+    Usuario->>UI: Admin cadastra Transferência de Sala (ex: 208 -> 210) + Impedimento
+    UI->>API: POST /api/v1/operations/register (Header Bearer JWT)
+    API->>API: auth.middleware valida token e role === 'ADMIN'
+    API->>OpService: registerOperation(payload, adminUserId)
+    OpService->>Engine: validateEnvironmentAvailabilityForAllocation(salaDestino)
+    Engine-->>OpService: Valida RN05, RN06, RN07 e RN10 (Conflitos de Horário)
+    OpService->>DB: prisma.$transaction([cria Impediment, cria OperationalChange, grava AuditHistory])
+    DB-->>OpService: Transação confirmada (Commit atômico)
+    OpService->>WS: emitOccupancyUpdated({ trigger: 'MANUAL_ADMIN', ... })
+    WS-->>UI: Broadcast do evento WebSocket 'occupancy:updated'
+    UI->>Query: queryClient.invalidateQueries(['occupancy', 'agenda', 'active-operations', 'audit-history'])
+    Query->>API: Refetch automático das queries em segundo plano
+    UI->>Usuario: Mapa e painéis atualizam instantaneamente sem recarregar a página
     end
 ```
