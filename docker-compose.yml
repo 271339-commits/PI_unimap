@@ -1,15 +1,69 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: unifio_occupancy_db
+  # ============================================================================
+  # 1. Container Principal de Entrada (Front-end SPA + Nginx Reverse Proxy)
+  # Conectado à rede externa 'proxy-network' para o Nginx Proxy Manager
+  # ============================================================================
+  unifio-mapa-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+        VITE_SOCKET_URL: ${VITE_SOCKET_URL:-/}
+    container_name: unifio-mapa-web
     restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      - unifio-mapa-api
+    networks:
+      - proxy-network
+      - unifio-internal
+
+  # ============================================================================
+  # 2. Container da API Back-end (Node.js + Express + Socket.IO + Prisma)
+  # Isolado na rede interna; recebe tráfego via proxy reverso do unifio-mapa-web
+  # ============================================================================
+  unifio-mapa-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: unifio-mapa-api
+    restart: unless-stopped
+    expose:
+      - "3333"
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      TZ: ${TZ:-America/Sao_Paulo}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-unifio}:${POSTGRES_PASSWORD:-unifio_secret_2026}@unifio-mapa-db:5432/${POSTGRES_DB:-unifio_occupancy}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-unifio_occupancy_jwt_super_secret_key_2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      AUTO_SEED: ${AUTO_SEED:-true}
+    depends_on:
+      unifio-mapa-db:
+        condition: service_healthy
+    networks:
+      - unifio-internal
+
+  # ============================================================================
+  # 3. Container do Banco de Dados (PostgreSQL 16 Alpine)
+  # 100% isolado na rede interna (sem exposição de portas no host)
+  # ============================================================================
+  unifio-mapa-db:
+    image: postgres:16-alpine
+    container_name: unifio-mapa-db
+    restart: unless-stopped
+    expose:
+      - "5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-unifio}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unifio_secret_2026}
       POSTGRES_DB: ${POSTGRES_DB:-unifio_occupancy}
-      TZ: America/Sao_Paulo
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      TZ: ${TZ:-America/Sao_Paulo}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,8 +71,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - unifio-internal
 
 volumes:
   postgres_data:
     driver: local
 
+networks:
+  proxy-network:
+    external: true
+  unifio-internal:
+    driver: bridge

@@ -1,0 +1,45 @@
+# Dependências
+node_modules
+**/node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Controle de versão e metadados de agentes/editor
+.git
+.gitignore
+.agents
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Documentação (desnecessária no contexto de build da imagem)
+docs
+README.md
+AGENTS.md
+
+# Variáveis de ambiente locais e segredos
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!backend/.env.example
+
+# Builds locais, caches e artefatos de compilação
+dist
+build
+**/dist
+**/build
+*.tsbuildinfo
+**/*.tsbuildinfo
+**/.vite
+**/.vite-temp
+
+# Logs
+logs
+*.log
+
