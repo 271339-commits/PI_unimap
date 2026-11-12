@@ -13,8 +13,8 @@ services:
         VITE_SOCKET_URL: ${VITE_SOCKET_URL:-/}
     container_name: unifio-mapa-web
     restart: unless-stopped
-    expose:
-      - "80"
+    ports:
+      - "8080:80"
     depends_on:
       - unifio-mapa-api
     networks:
