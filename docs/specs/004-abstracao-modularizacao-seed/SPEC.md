@@ -1,6 +1,6 @@
 # SPEC 004 — Abstração Declarativa e Modularização do `backend/prisma/seed.ts`
 
-- **Status:** RASCUNHO (AGUARDANDO APROVAÇÃO)
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Engenharia UNIFIO (`/grill-me` + `spec-driven-workflow`)
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)
 

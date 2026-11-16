@@ -1,7 +1,7 @@
 # PLAN 004 — Abstração Declarativa e Modularização do `backend/prisma/seed.ts`
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO (`1 arquivo modificado + 7 arquivos criados em backend/`, zero alteração em schema Prisma, contratos de API ou frontend)
 
 ---
@@ -14,7 +14,7 @@
     2. **Usuários (`seed.ts:30-71`):** Criação individual de 4 usuários (`adminUser`, `userCarlos`, `userHenrique` e aluno) compartilhando o hash bcrypt de `'Unifio@2026'`;
     3. **Infraestrutura física (`seed.ts:73-276`):** Criação manual de 4 blocos (`block1`, `block2`, `block3`, `block7`), 7 andares (`floor1_0` a `floor7_3`) e 12 ambientes (`env102` a `env730`), encadeando variáveis locais `.id`;
     4. **Catálogo acadêmico (`seed.ts:278-444`):** Criação do curso `courseES` (`seed.ts:279-285`), 9 turmas (`cg2A` a `cg8A` em `seed.ts:287-313`, com comentário defasado na linha `278` dizendo *"3. Curso e Todas as 8 Turmas Oficiais"*), 17 professores (`profHenrique` a `profPatricia` em `seed.ts:316-376`) e 22 disciplinas (`subjReq` a `subjMet` em `seed.ts:379-444`);
-    5. **Helper e Alocações de Horários (`seed.ts:446-594`):** Define `validFrom` (`2026-01-01T00:00:00.000-03:00`), `validUntil` (`2026-12-31T23:59:59.999-03:00`), a função interna `scheduleClass` (`seed.ts:450-493`) e 59 chamadas imperativas distribuídas pelas 9 páginas do PDF da UNIFIO (`seed.ts:498-593`), guardando os 10 horários criados para a Sala `208` no array `schedulesRoom208` (`seed.ts:561-571`);
+    5. **Helper e Alocações de Horários (`seed.ts:446-594`):** Define `validFrom` (`2026-01-01T00:00:00.000-03:00`), `validUntil` (`2026-12-31T23:59:59.999-03:00`), a função interna `scheduleClass` (`seed.ts:450-493`) e 61 chamadas imperativas distribuídas pelas 9 páginas do PDF da UNIFIO (`seed.ts:498-593`), guardando os 10 horários criados para a Sala `208` no array `schedulesRoom208` (`seed.ts:561-571`);
     6. **Cenário Operacional e Auditoria (`seed.ts:595-656`):** Cria `impediment208` (`BLOCKED` na Sala `208` de `now - 7d` até `now + 14d`), itera sobre `schedulesRoom208` criando 10 registros de `OperationalChange` (`ROOM_TRANSFER` para a Sala `210`) e insere 3 registros em `AuditHistory` (`SHIFT_START`, `IMPEDIMENT_CREATED`, `ROOM_TRANSFER_REGISTERED`).
 - **Consumidores e Integração de Build:**
   - `backend/package.json:16,20`: executa `tsx prisma/seed.ts`;
@@ -47,7 +47,7 @@ Adotaremos o padrão **Catálogos Declarativos Tipados por Chaves Naturais + Mot
 | `backend/prisma/seed/seedRunner.ts` | Backend (Seed) | `0 -> ~175` | Criar | Implementa `cleanupSeedDatabase`, helpers indexados por `Map<code, id>` e `runOfficialSeed(prisma)` retornando métricas e códigos das salas criadas. |
 | `backend/prisma/seed/index.ts` | Backend (Seed) | `0 -> ~20` | Criar | Barrel file reexportando tipos, catálogos declarativos e `runOfficialSeed`. |
 | `backend/prisma/seed.ts` | Backend (Seed) | `671 -> ~45` | Modificar | Substitui o script procedural monolítico pela chamada a `runOfficialSeed(prisma)`, mantendo logs e tratamento de erro/desconexão. |
-| `backend/tests/unit/seedAbstraction.spec.ts` | Backend (Test) | `0 -> ~135` | Criar | Testa integridade referencial cruzada dos catálogos declarativos, contagens oficiais (4 blocos, 12 salas, 9 turmas, 17 docentes, 22 matérias, 90 slots em 59 alocações) e fuso `-03:00`. |
+| `backend/tests/unit/seedAbstraction.spec.ts` | Backend (Test) | `0 -> ~135` | Criar | Testa integridade referencial cruzada dos catálogos declarativos, contagens oficiais (4 blocos, 12 salas, 9 turmas, 17 docentes, 22 matérias, 90 slots em 61 alocações) e fuso `-03:00`. |
 
 ---
 
@@ -74,7 +74,7 @@ Adotaremos o padrão **Catálogos Declarativos Tipados por Chaves Naturais + Mot
 
 | Risco | Probabilidade | Impacto | Mitigação |
 | :--- | :---: | :---: | :--- |
-| Divergência sutil em algum código ou relacionamento natural durante a extração das 9 páginas de horários | Baixa | Alto | Validar com `seedAbstraction.spec.ts` que todas as 59 entradas de aula (90 slots `Schedule` no total, sendo 10 por turma, incluindo os 10 slots da Sala `208`) correspondem exatamente ao `seed.ts` original. |
+| Divergência sutil em algum código ou relacionamento natural durante a extração das 9 páginas de horários | Baixa | Alto | Validar com `seedAbstraction.spec.ts` que todas as 61 entradas de aula (90 slots `Schedule` no total, sendo 10 por turma, incluindo os 10 slots da Sala `208`) correspondem exatamente ao `seed.ts` original. |
 | Caminho compilado em `dist/prisma/seed.js` falhar ao resolver imports relativos no estágio de produção do Docker | Baixa | Médio | Usar imports relativos padrão CommonJS/TS (`./seed`) e verificar a geração de `backend/dist/prisma/seed.js` via `cd backend; npm run build`. |
 
 - **Rollback:** Executar `git checkout -- backend/prisma/seed.ts` e remover a pasta `backend/prisma/seed/` e `backend/tests/unit/seedAbstraction.spec.ts`. Como não há mudanças em `schema.prisma`, o rollback é imediato.
