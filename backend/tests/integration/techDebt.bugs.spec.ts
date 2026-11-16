@@ -1,0 +1,185 @@
+import { ImpedimentSeverity } from '@prisma/client';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { app } from '../../src/app';
+import { crudService } from '../../src/services/CrudService';
+import { occupancyEngineService } from '../../src/services/OccupancyEngineService';
+import { extractSaoPauloParts } from '../../src/utils/timezone';
+import { TestCleanupTracker } from '../helpers/dbCleanup';
+import { buildImpedimentFixture, buildUnifioEnvironment, UNIFIO_FLOORS } from '../helpers/unifioFixtures';
+
+/**
+ * Suíte Diagnóstica de Dívida Técnica (docs/TECH_DEBT.md Seção 4: bugs 4.1 a 4.6).
+ * Nota: O bug 4.3 (ambientes novos fora de RAW_SPATIAL_DEFINITIONS) é verificado em spatialNodes.spec.ts.
+ */
+describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
+  const tracker = new TestCleanupTracker();
+  let adminToken = '';
+  let adminUserId = '';
+  let env305Id = '';
+  let env713Id = '';
+  let env725Id = '';
+  let block3Id = '';
+  let sampleLessonId = '';
+
+  beforeAll(async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'coord.es@unifio.edu.br', password: 'Unifio@2026' });
+    adminToken = loginRes.body.token;
+    adminUserId = loginRes.body.user.id;
+
+    const envsRes = await request(app).get('/api/v1/environments');
+    const envs = envsRes.body.environments as Array<{ id: string; code: string }>;
+    env305Id = envs.find((e) => e.code === '305')!.id;
+    env713Id = envs.find((e) => e.code === '713')!.id;
+    env725Id = envs.find((e) => e.code === '725')!.id;
+
+    const blocksRes = await request(app).get('/api/v1/blocks');
+    block3Id = (blocksRes.body.blocks as Array<{ id: string; code: string }>).find((b) => b.code === '3')!.id;
+
+    const catalogRes = await request(app).get('/api/v1/academic/catalog');
+    sampleLessonId = catalogRes.body.lessons[0].id;
+  });
+
+  afterAll(async () => {
+    await tracker.cleanupAll();
+  });
+
+  it('[Bug 4.1] operação sem scheduleId em dia sem aula busca todos os dias da semana e colide no destino', async () => {
+    const tuesdaySched = await request(app)
+      .post('/api/v1/schedules')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ lessonId: sampleLessonId, environmentId: env305Id, dayOfWeek: 2, startTime: '19:15', endTime: '20:55' });
+    expect(tuesdaySched.status).toBe(201);
+    tracker.trackSchedule(tuesdaySched.body.id);
+
+    const opRes = await request(app)
+      .post('/api/v1/operations/register')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        originEnvironmentId: env725Id,
+        type: 'ROOM_TRANSFER',
+        destinationEnvironmentId: env305Id,
+        reason: 'Diagnóstico Bug 4.1',
+        startsAt: '2026-11-15T14:00:00.000-03:00',
+        endsAt: '2026-11-20T23:00:00.000-03:00',
+      });
+
+    expect(opRes.status).toBe(409);
+    expect(opRes.body.error.code).toBe('DESTINATION_CONFLICT');
+  });
+
+  it('[Bug 4.2] dessincronia entre relógio real de OperationService (new Date()) e timestamp simulado', async () => {
+    const simulatedBefore = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const regRes = await request(app)
+      .post('/api/v1/operations/register')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        originEnvironmentId: env713Id,
+        type: 'CANCELLATION',
+        reason: 'Diagnóstico Bug 4.2 - Manutenção Sala 713',
+        applyOriginImpediment: true,
+        impedimentSeverity: 'BLOCKED',
+      });
+    expect(regRes.status).toBe(201);
+    const imp = regRes.body.impediment as { id: string; endsAt: string };
+    tracker.trackImpediment(imp.id);
+
+    const occBefore = await request(app)
+      .get('/api/v1/environments/occupancy')
+      .query({ at: simulatedBefore.toISOString(), search: '713' });
+    expect(occBefore.body.environments[0].status).toBe('FREE');
+
+    const occNow = await request(app)
+      .get('/api/v1/environments/occupancy')
+      .query({ at: new Date().toISOString(), search: '713' });
+    expect(occNow.body.environments[0].status).toBe('BLOCKED');
+
+    const releaseRes = await request(app)
+      .patch(`/api/v1/impediments/${imp.id}/release`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ revertAssociatedTransfers: false });
+    expect(releaseRes.status).toBe(200);
+
+    const evaluated = occupancyEngineService.evaluateEnvironment(
+      buildUnifioEnvironment({
+        id: env713Id,
+        code: '713',
+        name: 'Lab. Inf. 713',
+        floor: UNIFIO_FLOORS.floor7_2,
+        impediments: [
+          buildImpedimentFixture({
+            id: imp.id,
+            environmentId: env713Id,
+            severity: ImpedimentSeverity.BLOCKED,
+            reason: 'Diagnóstico Bug 4.2 - Manutenção Sala 713',
+            startsAt: new Date(simulatedBefore.getTime() - 60 * 60 * 1000),
+            endsAt: new Date(imp.endsAt),
+            releasedAt: new Date(releaseRes.body.releasedAt),
+          }),
+        ],
+      }),
+      extractSaoPauloParts(simulatedBefore)
+    );
+    expect(evaluated.status).toBe('BLOCKED');
+  });
+
+  it('[Bug 4.4] impedimento pontual de 2 dias bloqueia cadastro de grade oficial semestral com 409 SCHEDULE_CONFLICT', async () => {
+    const regImp = await request(app)
+      .post('/api/v1/operations/register')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        originEnvironmentId: env713Id,
+        type: 'CANCELLATION',
+        reason: 'Diagnóstico Bug 4.4 - Manutenção de 2 dias na Sala 713',
+        startsAt: '2026-11-16T08:00:00.000-03:00',
+        endsAt: '2026-11-18T22:50:00.000-03:00',
+        applyOriginImpediment: true,
+        impedimentSeverity: 'BLOCKED',
+      });
+    expect(regImp.status).toBe(201);
+    tracker.trackImpediment(regImp.body.impediment.id);
+
+    const schedRes = await request(app)
+      .post('/api/v1/schedules')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ lessonId: sampleLessonId, environmentId: env713Id, dayOfWeek: 4, startTime: '19:15', endTime: '20:55' });
+
+    expect(schedRes.status).toBe(409);
+    expect(schedRes.body.error.code).toBe('SCHEDULE_CONFLICT');
+    expect(schedRes.body.error.message).toContain('RN05');
+  });
+
+  it('[Bug 4.5] inativação de bloco (Block.isActive = false) é ignorada pelo OccupancyEngineService', async () => {
+    tracker.trackAuditEntity(block3Id);
+    await crudService.toggleBlockActive(block3Id, false, adminUserId);
+
+    try {
+      const occRes = await request(app)
+        .get('/api/v1/environments/occupancy')
+        .query({ at: '2026-11-16T19:30:00.000-03:00', blockCode: '3' });
+      expect(occRes.status).toBe(200);
+      const env305 = (occRes.body.environments as Array<{ code: string; status: string }>).find((e) => e.code === '305');
+      expect(env305?.status).toBe('FREE');
+    } finally {
+      await crudService.toggleBlockActive(block3Id, true, adminUserId);
+    }
+  });
+
+  it('[Bug 4.6] erros Prisma P2025 e P2003 caem em 500 INTERNAL_SERVER_ERROR no errorHandler atual', async () => {
+    const missingEnvRes = await request(app)
+      .patch('/api/v1/environments/00000000-0000-0000-0000-000000000000/active')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: false });
+    expect(missingEnvRes.status).toBe(500);
+    expect(missingEnvRes.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+
+    const invalidFkFloorRes = await request(app)
+      .post('/api/v1/floors')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ blockId: '00000000-0000-0000-0000-000000000000', level: 9, name: 'Andar Diagnóstico FK' });
+    expect(invalidFkFloorRes.status).toBe(500);
+    expect(invalidFkFloorRes.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+  });
+});

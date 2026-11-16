@@ -2,13 +2,13 @@
 
 - **Spec:** [SPEC.md](./SPEC.md)
 - **Plano:** [PLAN.md](./PLAN.md)
-- **Status Global:** AGUARDANDO APROVAÇÃO (Portão de Dependências — `AGENTS.md` Regra 4)
+- **Status Global:** CONCLUÍDO (10/10 tarefas validadas)
 
 ---
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Configurar Vitest, Supertest e Fixtures Reais UNIFIO
+### [x] T01 — [BACKEND] Configurar Vitest, Supertest e Fixtures Reais UNIFIO
 - **Depende de:** Aprovação explícita do usuário para instalar `vitest`, `supertest` e `@types/supertest` em `backend/package.json`
 - **CAs atendidos:** Infraestrutura base (`CA-01` a `CA-10`)
 - **Arquivos permitidos:** `backend/package.json`, `backend/vitest.config.ts`, `backend/tests/helpers/unifioFixtures.ts`, `backend/tests/helpers/dbCleanup.ts`
@@ -21,7 +21,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit`
 - **Mensagem de Commit sugerida:** `test(backend): configura vitest, supertest e fixtures reais UNIFIO`
 
-### [ ] T02 — [BACKEND] Testes Unitários de Fuso Horário America/Sao_Paulo (`CA-01`)
+### [x] T02 — [BACKEND] Testes Unitários de Fuso Horário America/Sao_Paulo (`CA-01`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-01
 - **Arquivos permitidos:** `backend/tests/unit/timezone.spec.ts`
@@ -30,7 +30,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/unit/timezone.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): adiciona testes unitários de timezone America/Sao_Paulo`
 
-### [ ] T03 — [BACKEND] Testes Unitários do Motor de Ocupação e 6 Níveis de Precedência (`CA-02`)
+### [x] T03 — [BACKEND] Testes Unitários do Motor de Ocupação e 6 Níveis de Precedência (`CA-02`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-02
 - **Arquivos permitidos:** `backend/tests/unit/occupancyEngine.precedence.spec.ts`
@@ -39,7 +39,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/unit/occupancyEngine.precedence.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): cobre 6 níveis de precedência e filtros do OccupancyEngineService`
 
-### [ ] T04 — [BACKEND] Testes Unitários de Validação de Alocação e Conflitos (`CA-03`)
+### [x] T04 — [BACKEND] Testes Unitários de Validação de Alocação e Conflitos (`CA-03`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-03
 - **Arquivos permitidos:** `backend/tests/unit/occupancyEngine.allocation.spec.ts`
@@ -48,7 +48,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/unit/occupancyEngine.allocation.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): cobre validação de alocação e conflitos RN05-RN10`
 
-### [ ] T05 — [BACKEND] Testes Unitários do Agendador Automático de Turnos (`CA-08`)
+### [x] T05 — [BACKEND] Testes Unitários do Agendador Automático de Turnos (`CA-08`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-08
 - **Arquivos permitidos:** `backend/tests/unit/shiftScheduler.spec.ts`
@@ -57,7 +57,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/unit/shiftScheduler.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): cobre shiftScheduler automático de turnos`
 
-### [ ] T06 — [BACKEND] Testes de Integração de Autenticação JWT e RBAC (`CA-04`)
+### [x] T06 — [BACKEND] Testes de Integração de Autenticação JWT e RBAC (`CA-04`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-04
 - **Arquivos permitidos:** `backend/tests/integration/auth.rbac.spec.ts`
@@ -66,7 +66,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/integration/auth.rbac.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): adiciona testes de integração para auth JWT e RBAC`
 
-### [ ] T07 — [BACKEND] Testes de Integração de Ocupação e Agenda Acadêmica (`CA-02`, `CA-05`)
+### [x] T07 — [BACKEND] Testes de Integração de Ocupação e Agenda Acadêmica (`CA-02`, `CA-05`)
 - **Depende de:** T06
 - **CAs atendidos:** CA-02, CA-05
 - **Arquivos permitidos:** `backend/tests/integration/occupancy.agenda.spec.ts`
@@ -75,7 +75,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/integration/occupancy.agenda.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): adiciona testes de integração para ocupação e agenda`
 
-### [ ] T08 — [BACKEND] Testes de Integração de Operações, Impedimentos, CRUDs e Auditoria (`CA-06`, `CA-07`)
+### [x] T08 — [BACKEND] Testes de Integração de Operações, Impedimentos, CRUDs e Auditoria (`CA-06`, `CA-07`)
 - **Depende de:** T06
 - **CAs atendidos:** CA-06, CA-07
 - **Arquivos permitidos:** `backend/tests/integration/operations.impediments.spec.ts`, `backend/tests/integration/crud.schedules.audit.spec.ts`
@@ -86,7 +86,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/integration/operations.impediments.spec.ts tests/integration/crud.schedules.audit.spec.ts`
 - **Mensagem de Commit sugerida:** `test(backend): cobre operações, impedimentos, CRUDs e auditoria via API`
 
-### [ ] T09 — [BACKEND] Testes Diagnósticos dos Bugs 4.1 a 4.6 do `TECH_DEBT.md` (`CA-10`)
+### [x] T09 — [BACKEND] Testes Diagnósticos dos Bugs 4.1 a 4.6 do `TECH_DEBT.md` (`CA-10`)
 - **Depende de:** T07, T08
 - **CAs atendidos:** CA-10
 - **Arquivos permitidos:** `backend/tests/integration/techDebt.bugs.spec.ts`
@@ -95,7 +95,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npm test`
 - **Mensagem de Commit sugerida:** `test(backend): adiciona suíte diagnóstica dos bugs 4.1 a 4.6 do TECH_DEBT`
 
-### [ ] T10 — [FRONTEND] Configurar Vitest e Testes de Geometria Espacial 2D e Apresentação (`CA-09`)
+### [x] T10 — [FRONTEND] Configurar Vitest e Testes de Geometria Espacial 2D e Apresentação (`CA-09`)
 - **Depende de:** Aprovação explícita do usuário para instalar `vitest` em `frontend/package.json`
 - **CAs atendidos:** CA-09
 - **Arquivos permitidos:** `frontend/package.json`, `frontend/vitest.config.ts`, `frontend/src/constants/spatial/__tests__/spatialNodes.spec.ts`
