@@ -7,6 +7,8 @@ Sistema web interativo para visualização espacial de blocos, salas de aula, la
 Antes de planejar alterações estruturais, consulte:
 - `docs/ARCHITECTURE.md` para padrões de pastas e stack.
 - `docs/DOMAIN.md` para o modelo de dados de Blocos, Salas e Horários.
+- `docs/TECH_DEBT.md` para auditoria de dívida técnica, arquivos >200 linhas e bugs conhecidos (sempre corrigir bugs antes de refatorar).
+- `docs/specs/` para especificações ativas (`SPEC.md`, `PLAN.md`, `TASKS.md`) do fluxo Spec-Driven Development.
 
 ## Regras de Ouro de Arquitetura e Código
 1. **Separação Estrita (Dados vs. Visualização):** Componentes visuais do mapa/blocos NUNCA devem conter dados fixos (hardcoded) ou lógica complexa de filtragem. Dados devem vir de hooks/services ou camada de estado isolada.
@@ -30,7 +32,7 @@ Antes de planejar alterações estruturais, consulte:
 ### Back-end (`backend/package.json`)
 - Desenvolvimento (watch): `cd backend && npm run dev` (`tsx watch src/server.ts`)
 - Build: `cd backend && npm run build` (`tsc`)
-- Produção: `cd backend && npm run start` (`node dist/server.js`)
+- Produção: `cd backend && npm run start` (`node dist/src/server.js`)
 - Prisma Generate: `cd backend && npm run prisma:generate` (`prisma generate`)
 - Prisma Migrate (Dev): `cd backend && npm run prisma:migrate` (`prisma migrate dev`)
 - Prisma DB Push: `cd backend && npm run prisma:push` (`prisma db push`)
