@@ -3,6 +3,7 @@ import {
   ImpedimentSeverity,
   OperationalChangeType,
 } from '@prisma/client';
+import type { EnvironmentWithOccupancyRelations } from '../repositories/environment.repository';
 
 /**
  * Estados físicos oficiais do ambiente (D07 e Seção 5.3):
@@ -20,6 +21,12 @@ export type EnvironmentPhysicalStatus =
   | 'UNUSABLE';
 
 export type VisualColorName = 'GREEN' | 'BLUE' | 'YELLOW' | 'GRAY' | 'RED';
+
+export interface StatusVisualPresentation {
+  statusLabel: string;
+  visualColor: VisualColorName;
+  hexColor: string;
+}
 
 export interface OccupationContextDTO {
   scheduleId: string;
@@ -60,6 +67,7 @@ export interface ActiveOperationalChangeDTO {
   endTime: string;
   startsAt: string;
   endsAt: string;
+  /** @deprecated Formatting responsibility is isolated in occupancyPresentation.ts; kept in DTO for HTTP backward compatibility. */
   formattedNotice: string;
 }
 
@@ -102,8 +110,11 @@ export interface EvaluatedEnvironmentDTO {
   };
   mapPosition: Record<string, number> | null;
   status: EnvironmentPhysicalStatus;
+  /** @deprecated Presentation responsibility is isolated in occupancyPresentation.ts; kept in DTO for HTTP backward compatibility. */
   statusLabel: string;
+  /** @deprecated Presentation responsibility is isolated in occupancyPresentation.ts; kept in DTO for HTTP backward compatibility. */
   visualColor: VisualColorName;
+  /** @deprecated Presentation responsibility is isolated in occupancyPresentation.ts; kept in DTO for HTTP backward compatibility. */
   hexColor: string;
   precedenceLevel: 1 | 2 | 3 | 4 | 5 | 6;
   currentOccupation: OccupationContextDTO | null;
@@ -139,5 +150,21 @@ export interface OccupancyEvaluationResponse {
     UNUSABLE: number;
   };
   environments: EvaluatedEnvironmentDTO[];
+}
+
+export interface AllocationAvailabilityParams {
+  environmentId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  startsAt: Date;
+  endsAt: Date;
+  ignoreScheduleId?: string;
+}
+
+export interface AllocationAvailabilityResult {
+  available: boolean;
+  reason?: string;
+  environment?: EnvironmentWithOccupancyRelations;
 }
 

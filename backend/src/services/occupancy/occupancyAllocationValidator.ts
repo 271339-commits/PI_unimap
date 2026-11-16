@@ -1,0 +1,113 @@
+import { ImpedimentSeverity, OperationalChangeType } from '@prisma/client';
+import {
+  environmentRepository,
+  EnvironmentWithOccupancyRelations,
+} from '../../repositories/environment.repository';
+import {
+  AllocationAvailabilityParams,
+  AllocationAvailabilityResult,
+} from '../../types/occupancy.types';
+import { doTimesOverlap } from '../../utils/timezone';
+
+type PureAllocationParams = Omit<AllocationAvailabilityParams, 'environmentId'> & {
+  environmentId?: string;
+};
+
+/**
+ * Função pura que valida disponibilidade de um ambiente já carregado contra
+ * RN06 (INACTIVE), RN05/RN07 (impedimentos) e RN10 (grade oficial e transferências).
+ */
+export function evaluateEnvironmentAllocationAvailability(
+  env: EnvironmentWithOccupancyRelations | null,
+  params: PureAllocationParams
+): AllocationAvailabilityResult {
+  if (!env) {
+    return { available: false, reason: 'Ambiente de destino não encontrado.' };
+  }
+
+  // RN06: Ambiente INACTIVE não participa de alocações operacionais
+  if (!env.isActive) {
+    return {
+      available: false,
+      reason: `A sala ${env.code} (${env.name}) está INATIVA administrativamente (RN06).`,
+      environment: env,
+    };
+  }
+
+  // RN05 e RN07: Ambiente BLOCKED ou UNUSABLE não pode receber alocação ou transferência no período
+  const conflictingImpediment = env.impediments.find((imp) => {
+    if (imp.releasedAt !== null) return false;
+    const impEnd = imp.endsAt ?? new Date('2099-12-31T23:59:59.000Z');
+    return imp.startsAt <= params.endsAt && impEnd >= params.startsAt;
+  });
+
+  if (conflictingImpediment) {
+    const severityLabel =
+      conflictingImpediment.severity === ImpedimentSeverity.UNUSABLE
+        ? 'INUTILIZÁVEL (RN07)'
+        : 'IMPEDIDA (RN05)';
+    return {
+      available: false,
+      reason: `A sala ${env.code} está ${severityLabel} no período informado. Motivo: ${conflictingImpediment.reason}.`,
+      environment: env,
+    };
+  }
+
+  // RN10: Conflito com programação oficial ativa naquela sala no mesmo dia e faixa de horário
+  for (const sched of env.officialSchedules) {
+    if (!sched.isActive) continue;
+    if (params.ignoreScheduleId && sched.id === params.ignoreScheduleId) continue;
+    if (sched.dayOfWeek !== params.dayOfWeek) continue;
+
+    const dateOverlap =
+      sched.validFrom <= params.endsAt && sched.validUntil >= params.startsAt;
+    if (!dateOverlap) continue;
+    if (!doTimesOverlap(sched.startTime, sched.endTime, params.startTime, params.endTime)) {
+      continue;
+    }
+
+    // Verifica se essa aula oficial da sala de destino já não foi transferida/cancelada durante todo o período
+    const isLiberatedByChange = sched.changes.some(
+      (ch) => ch.isActive && ch.startsAt <= params.startsAt && ch.endsAt >= params.endsAt
+    );
+    if (!isLiberatedByChange) {
+      return {
+        available: false,
+        reason: `Conflito de horário (RN10): A sala ${env.code} já possui aula oficial de "${sched.lesson.subject.name}" (${sched.lesson.classGroup.name}) das ${sched.startTime} às ${sched.endTime}.`,
+        environment: env,
+      };
+    }
+  }
+
+  // RN10: Conflito com outra transferência (ROOM_TRANSFER) já direcionada para esta sala no mesmo horário
+  for (const incoming of env.transferredChanges) {
+    if (!incoming.isActive || incoming.type !== OperationalChangeType.ROOM_TRANSFER) continue;
+    if (params.ignoreScheduleId && incoming.scheduleId === params.ignoreScheduleId) continue;
+
+    const changeOverlap =
+      incoming.startsAt <= params.endsAt && incoming.endsAt >= params.startsAt;
+    if (!changeOverlap) continue;
+
+    const sched = incoming.schedule;
+    if (!sched.isActive || sched.dayOfWeek !== params.dayOfWeek) continue;
+    if (doTimesOverlap(sched.startTime, sched.endTime, params.startTime, params.endTime)) {
+      return {
+        available: false,
+        reason: `Conflito de horário (RN10): A sala ${env.code} já recebe transferência da turma ${sched.lesson.classGroup.name} (${sched.lesson.subject.name}) das ${sched.startTime} às ${sched.endTime}.`,
+        environment: env,
+      };
+    }
+  }
+
+  return { available: true, environment: env };
+}
+
+/**
+ * Consulta o ambiente e valida disponibilidade para alocação ou transferência (RN05, RN06, RN07, RN10).
+ */
+export async function validateEnvironmentAvailabilityForAllocation(
+  params: AllocationAvailabilityParams
+): Promise<AllocationAvailabilityResult> {
+  const env = await environmentRepository.findByIdForOccupancy(params.environmentId);
+  return evaluateEnvironmentAllocationAvailability(env, params);
+}

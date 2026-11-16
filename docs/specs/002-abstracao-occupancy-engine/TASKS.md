@@ -2,13 +2,13 @@
 
 - **Spec:** [SPEC.md](./SPEC.md)
 - **Plano:** [PLAN.md](./PLAN.md)
-- **Status Global:** AGUARDANDO APROVAÇÃO
+- **Status Global:** CONCLUÍDO
 
 ---
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Atualizar Contratos em `occupancy.types.ts` e Criar `occupancyPresentation.ts`
+### [x] T01 — [BACKEND] Atualizar Contratos em `occupancy.types.ts` e Criar `occupancyPresentation.ts`
 - **Depende de:** Aprovação do usuário no Portão de Aprovação
 - **CAs atendidos:** CA-01, CA-05
 - **Arquivos permitidos:** `backend/src/types/occupancy.types.ts`, `backend/src/services/occupancy/occupancyPresentation.ts`
@@ -19,7 +19,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit`
 - **Mensagem de Commit sugerida:** `refactor(backend): extrai modulo de apresentacao e contratos do motor de ocupacao`
 
-### [ ] T02 — [BACKEND] Extrair Resolvedores Temporais e Avaliador de Precedência de 6 Níveis
+### [x] T02 — [BACKEND] Extrair Resolvedores Temporais e Avaliador de Precedência de 6 Níveis
 - **Depende de:** T01
 - **CAs atendidos:** CA-02, CA-05
 - **Arquivos permitidos:** `backend/src/services/occupancy/occupancyChangeResolvers.ts`, `backend/src/services/occupancy/occupancyPrecedenceEvaluator.ts`
@@ -30,7 +30,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit`
 - **Mensagem de Commit sugerida:** `refactor(backend): extrai resolvedores temporais e avaliador de 6 niveis de precedencia`
 
-### [ ] T03 — [BACKEND] Extrair Busca/Sumarização (`occupancySearchFilter.ts`) e Validador de Alocação (`occupancyAllocationValidator.ts`)
+### [x] T03 — [BACKEND] Extrair Busca/Sumarização (`occupancySearchFilter.ts`) e Validador de Alocação (`occupancyAllocationValidator.ts`)
 - **Depende de:** T01, T02
 - **CAs atendidos:** CA-03, CA-04, CA-05
 - **Arquivos permitidos:** `backend/src/services/occupancy/occupancySearchFilter.ts`, `backend/src/services/occupancy/occupancyAllocationValidator.ts`, `backend/src/services/occupancy/index.ts`
@@ -42,7 +42,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit`
 - **Mensagem de Commit sugerida:** `refactor(backend): extrai filtro de busca em memoria e validador de alocacao`
 
-### [ ] T04 — [BACKEND] Converter `OccupancyEngineService.ts` em Facade Enxuta (`<= 100` linhas)
+### [x] T04 — [BACKEND] Converter `OccupancyEngineService.ts` em Facade Enxuta (`<= 100` linhas)
 - **Depende de:** T03
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05
 - **Arquivos permitidos:** `backend/src/services/OccupancyEngineService.ts`
@@ -53,7 +53,7 @@
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npx vitest run tests/unit/occupancyEngine.precedence.spec.ts tests/unit/occupancyEngine.allocation.spec.ts`
 - **Mensagem de Commit sugerida:** `refactor(backend): converte OccupancyEngineService em facade enxuta`
 
-### [ ] T05 — [BACKEND] Adicionar Testes Unitários Diretos dos Submódulos (`occupancyModules.spec.ts`) e Validar Suíte Completa
+### [x] T05 — [BACKEND] Adicionar Testes Unitários Diretos dos Submódulos (`occupancyModules.spec.ts`) e Validar Suíte Completa
 - **Depende de:** T04
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05
 - **Arquivos permitidos:** `backend/tests/unit/occupancyModules.spec.ts`
