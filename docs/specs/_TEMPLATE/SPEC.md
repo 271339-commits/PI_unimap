@@ -2,6 +2,7 @@
 
 - **Status:** RASCUNHO | APROVADA | CONCLUÍDA
 - **Autor / Solicitante:** {{Nome}}
+- **Débitos Alvo (`TECH_DEBT.md`):** {{Ex: Seção 1 (#1), Seção 4.1, Fila #04 | Nenhum (Nova Funcionalidade)}}
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)
 
 ---

@@ -9,7 +9,7 @@ Este protocolo executa um arquivo `docs/specs/NNN-slug/TASKS.md` já aprovado, p
 
 ---
 
-## 1. Contrato do Loop (`Select -> Act -> Check -> Retry -> Advance`)
+## 1. Contrato do Loop (Select -> Act -> Check -> Retry -> Advance -> Close)
 
 Antes de iniciar, identifique:
 - **Arquivo de Estado:** `docs/specs/NNN-slug/TASKS.md`
@@ -21,7 +21,7 @@ Antes de iniciar, identifique:
 2. Selecione a **primeira** tarefa marcada como `- [ ]` ou `### [ ]` que:
    - Pertença ao **Escopo Ativo** (`[BACKEND]` ou `[FRONTEND]`);
    - Tenha todas as tarefas listadas em `Depende de:` já marcadas como `[x]`.
-3. Se houver tarefa `[!]` (Bloqueada) impedindo o progresso ou se **todas** as tarefas do escopo estiverem `[x]`, acione o **STOPPER**, atualize o `Status Global` no `TASKS.md` e entregue o relatório final.
+3. Se houver tarefa `[!]` (Bloqueada) impedindo o progresso, acione o **STOPPER**, atualize o `Status Global` no `TASKS.md`, solicite intervenção humana e encerre o loop. Se **todas** as tarefas do escopo ativo estiverem marcadas como `[x]`, avance para o **Passo 6 — CLOSE (Fechamento da Spec e Sincronização do `TECH_DEBT.md`)** antes de encerrar o loop e entregar o relatório final.
 
 ### Passo 2 — ACT (Implementação Cirúrgica)
 1. Altere **exclusivamente** os caminhos listados em `Arquivos permitidos` da tarefa atual.
@@ -58,6 +58,22 @@ Para arquivos de UI/componente ou view modificados/criados no Frontend, valide t
 1. Com o `CHECK` passando com exit code `0`, marque a tarefa no `TASKS.md` de `[ ]` para `[x]`.
 2. Se o usuário autorizou commits automáticos nesta sessão, realize um commit atômico usando a mensagem sugerida na tarefa (Conventional Commits) incluindo apenas os arquivos da tarefa e a atualização do `TASKS.md`. Caso não haja autorização de commit, apenas registre o resumo da tarefa concluída.
 3. Volte ao **Passo 1 (SELECT)** para a próxima tarefa `[ ]`.
+
+### Passo 6 — CLOSE (Fechamento da Spec e Sincronização Obrigatória do `TECH_DEBT.md`)
+Acionado pelo **Passo 1 (SELECT)** quando todas as tarefas do escopo ativo atingirem `[x]`:
+1. **Fechamento dos Artefatos da Spec:**
+   - Se **100% das tarefas** de `TASKS.md` estiverem `[x]`, atualize `Status: CONCLUÍDO` em `SPEC.md` e `PLAN.md`, e `Status Global: CONCLUÍDO` em `TASKS.md`.
+   - Em execução de escopo parcial (`APENAS_BACKEND` ou `APENAS_FRONTEND`) onde ainda existam tarefas `[ ]` do outro escopo, registre o status parcial do escopo concluído no `TASKS.md`; a baixa global da Spec e do `docs/TECH_DEBT.md` será executada quando **100%** do `TASKS.md` atingir `[x]`.
+2. **Auditoria de Débitos e Contagem de Linhas:**
+   - Leia o campo `- **Débitos Alvo (\`TECH_DEBT.md\`):**` no cabeçalho do `SPEC.md`.
+   - Audite via PowerShell as linhas físicas e não-vazias de todos os arquivos criados ou refatorados na Spec (`<= 200` linhas físicas para componentes/views/submódulos).
+3. **Atualização Ponta a Ponta de `docs/TECH_DEBT.md`:**
+   - Atualize o cabeçalho de escopo do documento (`atualizada pós-Spec NNN`);
+   - **Seção 1:** Mova arquivos refatorados que agora respeitam `<= 200` linhas físicas da tabela de ativos para `### Itens Resolvidos Recentemente` com `- **✅ RESOLVIDO (Spec NNN) — \`caminho\`:** ...` (listando métricas antes -> depois de linhas físicas e não-vazias e os submódulos criados com suas contagens auditadas), renumere a tabela de arquivos ativos `> 200` linhas (`#1` a `#N`) e sincronize as referências cruzadas `1.#N` na Seção 5;
+   - **Seções 1.1, 2, 3 e 4:** Marque os itens ou subitens resolvidos com `✅ RESOLVIDO (Spec NNN)` (ou `✅ PARCIALMENTE RESOLVIDO (Spec NNN)` quando restar escopo futuro, preservando o resumo histórico e o escopo remanescente);
+   - **Seção 5 (Fila Ordenada `#01` a `#19` e Mapa de Specs):** Atualize o status do item correspondente na fila (`✅ RESOLVIDO (Spec NNN)` ou `✅ PARCIAL (Spec NNN)`) e mantenha o Mapa de Agrupamento / Roadmap das Specs alinhado.
+4. **Specs sem Débitos Associados:** Se `Débitos Alvo (TECH_DEBT.md)` for `Nenhum`, atualize `SPEC.md`, `PLAN.md` e `TASKS.md` para `CONCLUÍDO` (e o cabeçalho `atualizada pós-Spec NNN` em `docs/TECH_DEBT.md`, se aplicável) sem alterar os itens pendentes.
+5. **Encerramento:** Entregue o relatório final consolidado das tarefas concluídas, verificações executadas e baixas aplicadas no `TECH_DEBT.md`.
 
 ---
 

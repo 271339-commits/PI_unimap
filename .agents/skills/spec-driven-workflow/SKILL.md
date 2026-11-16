@@ -34,9 +34,10 @@ docs/specs/NNN-slug/
    - `worktrees-backend-frontend` (fronteiras `backend/**` vs `frontend/**` e retrocompatibilidade de DTOs).
 3. Se houver ambiguidades bloqueantes que alterem o desenho da solução, pare e faça no máximo **5 perguntas objetivas** ao usuário antes de gerar `SPEC.md`.
 4. Redija `SPEC.md` com:
+   - Metadado obrigatório `- **Débitos Alvo (\`TECH_DEBT.md\`):**` mapeando explicitamente os IDs das Seções `1` (`1.#N`), `1.1`, `2` (`2.x`), `3` (`3.x`), `4` (`4.x`) e `5` (`Fila #01` a `#19`), ou `Nenhum (Nova Funcionalidade)`;
    - Problema, objetivo e perfis impactados (`STUDENT`, `PROFESSOR`, `ADMIN`);
    - Regras de domínio aplicáveis (`RN01–RN12` e diretrizes `D07–D11`);
-   - Política de **Zero Dados Fakes** (usar entidades reais de `backend/prisma/seed.ts`);
+   - Política de **Zero Dados Fakes** (usar entidades reais de `backend/prisma/seed.ts` / `backend/prisma/seed/`);
    - Critérios de Aceitação (`CA-01`, `CA-02`...) no formato estrito **`Dado ... / Quando ... / Então ...`**, explicitando fuso `America/Sao_Paulo` em fluxos temporais e viewports `360x800` / `1366x768` em UI.
 
 ### Fase 2 — Arquitetura e `PLAN.md`
@@ -66,7 +67,8 @@ Antes de pedir aprovação, audite o `PLAN.md` sob perspectiva cética (preferen
    - Separação estrita entre `[BACKEND]` (`backend/**`) e `[FRONTEND]` (`frontend/**`), nunca misturando ambos na mesma tarefa;
    - Tarefas de Backend que definem contratos precedem as de Frontend;
    - Toda tarefa possui um `Checker` determinístico com exit code `0`.
-2. **PARE no Portão de Aprovação:** Não edite arquivos `.ts`, `.tsx`, `package.json` ou `schema.prisma` nem instale dependências antes de o usuário aprovar explicitamente o plano e as eventuais novas dependências.
+2. **Fechamento Automático pós-Execução:** Ao atingir 100% das tarefas marcadas como `[x]` no `TASKS.md` durante a execução via `loop-executor`, o **Passo 6 — CLOSE** atualizará automaticamente `SPEC.md`, `PLAN.md` e `TASKS.md` para `CONCLUÍDO` e dará baixa sincronizada dos `Débitos Alvo` em `docs/TECH_DEBT.md`.
+3. **PARE no Portão de Aprovação:** Não edite arquivos `.ts`, `.tsx`, `package.json` ou `schema.prisma` nem instale dependências antes de o usuário aprovar explicitamente o plano e as eventuais novas dependências.
 
 ---
 
