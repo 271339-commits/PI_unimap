@@ -57,7 +57,7 @@
 
 ---
 
-### [ ] T03 — [BACKEND] Extrair tipos, construtor de auditoria e validador de escopo de `OperationService` (`#07`)
+### [x] T03 — [BACKEND] Extrair tipos, construtor de auditoria e validador de escopo de `OperationService` (`#07`)
 - **Depende de:** T01, T02
 - **CAs atendidos:** CA-01, CA-02, CA-06
 - **Arquivos permitidos:**
