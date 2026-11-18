@@ -1,6 +1,6 @@
 # SPEC 007 — Correção dos Bugs de Frontend (Dia Dinâmico, Simulador Temporal e Nós Criados no CRUD)
 
-- **Status:** APROVADA
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Agente Planejador (Spec Architect) — Onda 1 (`auto-tech-debt-loop` + `spec-driven-workflow`)
 - **Débitos Alvo (`TECH_DEBT.md`):** Seção 4.1, Seção 4.2, Seção 4.3, Fila #05, Fila #06
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)

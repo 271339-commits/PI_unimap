@@ -1,7 +1,7 @@
 # PLAN 007 — Correção dos Bugs de Frontend (Dia Dinâmico, Simulador Temporal e Nós Criados no CRUD)
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[FRONTEND]` — 20 arquivos em `frontend/src/`, zero alterações em `backend/**`, `schema.prisma`, `seed` ou `package.json`)
 
 ---
