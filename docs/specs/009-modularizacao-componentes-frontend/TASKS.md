@@ -31,7 +31,7 @@
 
 ---
 
-### [ ] T02 — [FRONTEND] Criar `utils/occupancyPresentation.ts` e Fatiar `services/api.ts` (`<= 200` Linhas) (`#11`, `#12`)
+### [x] T02 — [FRONTEND] Criar `utils/occupancyPresentation.ts` e Fatiar `services/api.ts` (`<= 200` Linhas) (`#11`, `#12`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-03, CA-04, CA-06
 - **Arquivos permitidos:**
