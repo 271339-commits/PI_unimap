@@ -54,7 +54,7 @@
 
 ---
 
-### [ ] T03 — [FRONTEND] Fatiar `constants/mapConfig.ts` em Submódulos de `constants/map/` (`<= 200` Linhas) (`#11`, `#12`)
+### [x] T03 — [FRONTEND] Fatiar `constants/mapConfig.ts` em Submódulos de `constants/map/` (`<= 200` Linhas) (`#11`, `#12`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-03, CA-04, CA-06
 - **Arquivos permitidos:**
