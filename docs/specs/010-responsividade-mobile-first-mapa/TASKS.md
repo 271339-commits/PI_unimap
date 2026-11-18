@@ -27,7 +27,7 @@
 
 ---
 
-### [ ] T02 — [FRONTEND] Implementar *Bounding Box* Dinâmico de Rotas em `traceRouteToNode` e Helpers de Touch (`#14` / `2.7`)
+### [x] T02 — [FRONTEND] Implementar *Bounding Box* Dinâmico de Rotas em `traceRouteToNode` e Helpers de Touch (`#14` / `2.7`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-04, CA-07
 - **Arquivos permitidos:**

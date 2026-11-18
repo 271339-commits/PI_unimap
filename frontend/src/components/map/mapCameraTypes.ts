@@ -1,4 +1,5 @@
 import { MAP_CAMERA_CONFIG, type SpatialLandmarkInfo } from '../../constants/mapConfig';
+import { computeDynamicRouteTransform } from './mapRouteAndTouchUtils';
 
 export interface HoveredRoomInfo {
   code: string;
@@ -154,17 +155,11 @@ export function shouldRecenterOnViewportResize(
   return Math.abs(nextWidth - previousWidth) >= threshold;
 }
 
-/** Computes the camera transform framing the midpoint between entrance and node. */
+/** Computes the camera transform framing the full route bounding box within safe bounds. */
 export function computeRouteTransform(
-  node: Pick<SpatialLandmarkInfo, 'targetX' | 'targetY'>,
+  node: Pick<SpatialLandmarkInfo, 'targetX' | 'targetY' | 'routeWaypoints'>,
   screenW: number,
   screenH: number
 ): CameraViewportTransform {
-  const scale =
-    screenW < MAP_CAMERA_CONFIG.mobileBreakpoint
-      ? MAP_CAMERA_CONFIG.routeScale.mobile
-      : MAP_CAMERA_CONFIG.routeScale.desktop;
-  const midX = (MAP_CAMERA_CONFIG.mainEntrancePoint.x + node.targetX) / 2;
-  const midY = (MAP_CAMERA_CONFIG.mainEntrancePoint.y + node.targetY) / 2;
-  return centerWorldPointOnScreen(midX, midY, scale, screenW, screenH);
+  return computeDynamicRouteTransform(node, screenW, screenH);
 }

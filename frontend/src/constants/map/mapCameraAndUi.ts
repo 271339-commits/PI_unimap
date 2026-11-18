@@ -90,8 +90,9 @@ export const STATUS_RING_COLORS: Record<EnvironmentPhysicalStatus, string> = {
 export const MAP_CAMERA_CONFIG = {
   centerPoint: { x: 1140, y: 680 },
   mainEntrancePoint: { x: 1465, y: 1170 },
-  minScale: 0.32,
+  minScale: 0.22,
   maxScale: 2.6,
+  maxRouteScale: 1.05,
   mobileBreakpoint: 768,
   defaultScale: { mobile: 0.46, desktop: 0.72 },
   focusScale: { mobile: 1.15, desktop: 1.38 },
