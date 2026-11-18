@@ -29,9 +29,10 @@ MAX_TASKS = int(workflow_args.get("max_tasks", 100))
 TARGET_SPEC = workflow_args.get("target_spec")  # Ex: "006"
 RETRY_BLOCKED = bool(workflow_args.get("retry_blocked", False))
 
-PLANNER_MODEL = workflow_args.get("planner_model", "inherit")
-CRITIC_MODEL = workflow_args.get("critic_model", "inherit")
-IMPLEMENTER_MODEL = workflow_args.get("implementer_model", "inherit")
+AGENT_TYPE = workflow_args.get("agent_type", "workflow-worker")
+PLANNER_MODEL = workflow_args.get("planner_model", "pro")
+CRITIC_MODEL = workflow_args.get("critic_model", "pro")
+IMPLEMENTER_MODEL = workflow_args.get("implementer_model", "pro")
 TESTER_MODEL = workflow_args.get("tester_model", "flash")
 CLOSER_MODEL = workflow_args.get("closer_model", "flash")
 
@@ -394,6 +395,7 @@ Sua missão é elaborar os 3 artefatos formais da **Spec {spec_num} — {spec_me
             planner_prompt,
             schema=PLANNER_SCHEMA,
             role=f"Planner Spec {spec_num}{rev_label}",
+            type_name=AGENT_TYPE,
             model=PLANNER_MODEL,
         )
 
@@ -425,6 +427,7 @@ Leia `{rel_spec_dir}/SPEC.md`, `{rel_spec_dir}/PLAN.md`, `{rel_spec_dir}/TASKS.m
             critic_prompt,
             schema=CRITIC_SCHEMA,
             role=f"Critic Spec {spec_num}{rev_label}",
+            type_name=AGENT_TYPE,
             model=CRITIC_MODEL,
         )
 
@@ -483,6 +486,7 @@ Você deve implementar **exclusivamente** a tarefa **{task_id}** da **Spec {spec
             implementer_prompt,
             schema=IMPLEMENTER_SCHEMA,
             role=f"Implementer Spec {spec_num} {task_id} (#{attempt})",
+            type_name=AGENT_TYPE,
             model=IMPLEMENTER_MODEL,
         )
 
@@ -516,6 +520,7 @@ Retorne `passed: true` SOMENTE se o Checker retornar exit code `0`, zero arquivo
             tester_prompt,
             schema=TESTER_SCHEMA,
             role=f"Tester Spec {spec_num} {task_id} (#{attempt})",
+            type_name=AGENT_TYPE,
             model=TESTER_MODEL,
         )
 
@@ -583,6 +588,7 @@ Execute agora rigorosamente o **Passo 6 — CLOSE (Fechamento da Spec e Sincroni
         closer_prompt,
         schema=CLOSER_SCHEMA,
         role=f"Closer Spec {spec_num}",
+        type_name=AGENT_TYPE,
         model=CLOSER_MODEL,
     )
 
