@@ -23,7 +23,9 @@ function doesImpedimentBlockAllocation(
   imp: EnvironmentWithOccupancyRelations['impediments'][number],
   params: PureAllocationParams
 ): boolean {
-  if (imp.releasedAt !== null) return false;
+  if (imp.releasedAt !== null && (!params.referenceAt || imp.releasedAt <= params.referenceAt)) {
+    return false;
+  }
 
   if (params.allocationMode === 'OFFICIAL_SCHEDULE') {
     if (imp.endsAt === null) {
@@ -136,6 +138,9 @@ export function evaluateEnvironmentAllocationAvailability(
 export async function validateEnvironmentAvailabilityForAllocation(
   params: AllocationAvailabilityParams
 ): Promise<AllocationAvailabilityResult> {
-  const env = await environmentRepository.findByIdForOccupancy(params.environmentId);
+  const env = await environmentRepository.findByIdForOccupancy(
+    params.environmentId,
+    params.referenceAt
+  );
   return evaluateEnvironmentAllocationAvailability(env, params);
 }

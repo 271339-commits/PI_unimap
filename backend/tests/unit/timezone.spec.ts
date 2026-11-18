@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { AppError } from '../../src/utils/errors';
 import {
   buildSaoPauloDate,
   doTimesOverlap,
   extractSaoPauloParts,
   getSaoPauloDayBounds,
+  resolveSaoPauloReferenceDate,
   UNIFIO_TIMEZONE,
 } from '../../src/utils/timezone';
 
@@ -63,5 +65,52 @@ describe('timezone utils (America/Sao_Paulo - CA-01)', () => {
     expect(doTimesOverlap('19:15', '20:55', '20:55', '22:50')).toBe(false);
     expect(doTimesOverlap('19:15', '20:55', '20:00', '21:10')).toBe(true);
     expect(doTimesOverlap('21:10', '22:50', '21:10', '22:50')).toBe(true);
+  });
+
+  describe('resolveSaoPauloReferenceDate (CA-04, CA-05)', () => {
+    it('resolve string ISO com offset -03:00 e string local sem offset para UTC equivalente', () => {
+      const fromOffset = resolveSaoPauloReferenceDate('2026-11-16T19:30:00.000-03:00');
+      expect(fromOffset).toBeInstanceOf(Date);
+      expect(fromOffset.toISOString()).toBe('2026-11-16T22:30:00.000Z');
+
+      const fromNaive = resolveSaoPauloReferenceDate('2026-11-17T21:15:00');
+      expect(fromNaive.toISOString()).toBe('2026-11-18T00:15:00.000Z');
+    });
+
+    it('preserva instante válido recebido como Date sem mutar a instância original', () => {
+      const input = new Date('2026-11-17T21:15:00.000-03:00');
+      const resolved = resolveSaoPauloReferenceDate(input);
+
+      expect(resolved).toBeInstanceOf(Date);
+      expect(resolved.getTime()).toBe(input.getTime());
+      expect(resolved).not.toBe(input);
+    });
+
+    it('retorna instante atual quando referenceAt é undefined, null ou string vazia', () => {
+      for (const emptyValue of [undefined, null, '', '   ']) {
+        const before = Date.now();
+        const resolved = resolveSaoPauloReferenceDate(emptyValue);
+        const after = Date.now();
+
+        expect(resolved).toBeInstanceOf(Date);
+        expect(resolved.getTime()).toBeGreaterThanOrEqual(before);
+        expect(resolved.getTime()).toBeLessThanOrEqual(after);
+      }
+    });
+
+    it('lança AppError 400 INVALID_REFERENCE_TIME quando recebe data inválida', () => {
+      for (const invalidValue of ['data-invalida', new Date('invalid')]) {
+        try {
+          resolveSaoPauloReferenceDate(invalidValue);
+          expect.unreachable('Deveria lançar AppError 400 INVALID_REFERENCE_TIME');
+        } catch (error) {
+          expect(error).toBeInstanceOf(AppError);
+          expect(error).toMatchObject({
+            statusCode: 400,
+            code: 'INVALID_REFERENCE_TIME',
+          });
+        }
+      }
+    });
   });
 });

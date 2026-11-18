@@ -7,7 +7,11 @@
  * evitando o bug de virada de dia UTC nas aulas do segundo horário noturno (21:10 às 22:50).
  */
 
+import { AppError } from './errors';
+
 export const UNIFIO_TIMEZONE = 'America/Sao_Paulo';
+
+const NAIVE_ISO_DATETIME_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 
 export interface SaoPauloDateTimeParts {
   year: number;
@@ -125,5 +129,36 @@ export function getSaoPauloDayBounds(input?: Date | string): { startOfDay: Date;
  */
 export function doTimesOverlap(startA: string, endA: string, startB: string, endB: string): boolean {
   return startA < endB && startB < endA;
+}
+
+/**
+ * Resolve um timestamp de referência no fuso America/Sao_Paulo.
+ * Retorna `new Date()` quando omitido/vazio e lança AppError (400 INVALID_REFERENCE_TIME) quando inválido.
+ */
+export function resolveSaoPauloReferenceDate(referenceAt?: Date | string | null): Date {
+  if (referenceAt === undefined || referenceAt === null) {
+    return new Date();
+  }
+
+  let candidate: Date | null = null;
+
+  if (typeof referenceAt === 'string') {
+    const trimmed = referenceAt.trim();
+    if (!trimmed) return new Date();
+    const normalized = NAIVE_ISO_DATETIME_REGEX.test(trimmed) ? `${trimmed}-03:00` : trimmed;
+    candidate = new Date(normalized);
+  } else if (referenceAt instanceof Date) {
+    candidate = new Date(referenceAt.getTime());
+  }
+
+  if (!candidate || Number.isNaN(candidate.getTime())) {
+    throw new AppError(
+      `Timestamp de referência inválido para ${UNIFIO_TIMEZONE}: ${String(referenceAt)}`,
+      400,
+      'INVALID_REFERENCE_TIME'
+    );
+  }
+
+  return candidate;
 }
 

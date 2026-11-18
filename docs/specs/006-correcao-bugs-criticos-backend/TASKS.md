@@ -115,7 +115,7 @@
 
 ---
 
-### [ ] T07 — [BACKEND] Criar `resolveSaoPauloReferenceDate` e Suportar `referenceAt` no Validador de Alocação (`#04` / `4.2` — Preparação)
+### [x] T07 — [BACKEND] Criar `resolveSaoPauloReferenceDate` e Suportar `referenceAt` no Validador de Alocação (`#04` / `4.2` — Preparação)
 - **Depende de:** T06
 - **CAs atendidos:** CA-04, CA-05
 - **Arquivos permitidos:**
