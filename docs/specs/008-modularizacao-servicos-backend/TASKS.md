@@ -125,7 +125,7 @@
 
 ---
 
-### [ ] T07 — [BACKEND] Converter `CrudService.ts` em Facade enxuta (`<= 200` linhas) e validar CRUDs (`#08`)
+### [x] T07 — [BACKEND] Converter `CrudService.ts` em Facade enxuta (`<= 200` linhas) e validar CRUDs (`#08`)
 - **Depende de:** T06
 - **CAs atendidos:** CA-01, CA-03, CA-06
 - **Arquivos permitidos:**
