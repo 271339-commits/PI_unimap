@@ -1,6 +1,6 @@
 # SPEC 008 — Decomposição de OperationService, CrudService e ScheduleService (<= 200 Linhas) e Camada de Repositórios
 
-- **Status:** APROVADA
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Agente Planejador (Spec Architect) — Onda 2 (`auto-tech-debt-loop` + `spec-driven-workflow`)
 - **Débitos Alvo (`TECH_DEBT.md`):** Seção 1.#2, Seção 1.#5, Seção 1.#9, Seção 1.1, Fila #07, Fila #08
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)

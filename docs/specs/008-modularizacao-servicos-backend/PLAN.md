@@ -1,7 +1,7 @@
 # PLAN 008 — Decomposição de OperationService, CrudService e ScheduleService (<= 200 Linhas) e Camada de Repositórios
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[BACKEND]` — 24 arquivos: 6 em `backend/src/repositories/`, 16 em `backend/src/services/`, 2 novas suítes unitárias em `backend/tests/unit/`; zero alterações em `frontend/**`, `controllers/**`, `schema.prisma`, `seed.ts` ou `package.json`)
 
 ---
