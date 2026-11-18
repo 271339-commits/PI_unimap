@@ -112,7 +112,7 @@
 
 ---
 
-### [ ] T06 — [FRONTEND] Decompor `pages/AgendaPage.tsx` em Subcomponentes de `components/agenda/` (`<= 200` Linhas) (`#10`)
+### [x] T06 — [FRONTEND] Decompor `pages/AgendaPage.tsx` em Subcomponentes de `components/agenda/` (`<= 200` Linhas) (`#10`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-02, CA-06
 - **Arquivos permitidos:**
