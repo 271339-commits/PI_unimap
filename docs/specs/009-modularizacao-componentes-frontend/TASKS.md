@@ -133,7 +133,7 @@
 
 ---
 
-### [ ] T07 — [FRONTEND] Extrair Helpers, Hook, Guard e Sidebar de `OperationsAdminPage` (`<= 200` Linhas) (`#09`)
+### [x] T07 — [FRONTEND] Extrair Helpers, Hook, Guard e Sidebar de `OperationsAdminPage` (`<= 200` Linhas) (`#09`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-01, CA-06
 - **Arquivos permitidos:**
