@@ -172,7 +172,7 @@
 
 ---
 
-### [ ] T10 — [BACKEND] Criar suítes unitárias isoladas com mocks de repositórios e auditar linhas/build/testes (`#07`, `#08`)
+### [x] T10 — [BACKEND] Criar suítes unitárias isoladas com mocks de repositórios e auditar linhas/build/testes (`#07`, `#08`)
 - **Depende de:** T05, T07, T09
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05, CA-06
 - **Arquivos permitidos:**
