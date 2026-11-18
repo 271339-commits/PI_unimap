@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SpatialLandmarkInfo } from '../../constants/mapConfig';
 import { FloatingOverlayTab, getTodayDateStringSP } from './useMapSearchAndGuide';
+import { resolveSimulatorFieldsSP } from '../../utils/timezone';
 import { MapHeaderQuickActions } from './MapHeaderQuickActions';
 import { MapTimeSimulatorPopover } from './MapTimeSimulatorPopover';
 import { MapFilterBar } from './MapFilterBar';
@@ -27,33 +28,31 @@ interface MapFloatingHeaderProps {
   setActiveOverlay: (overlay: FloatingOverlayTab) => void;
 }
 
-export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = (props) => {
-  const {
-    socketConnected,
-    searchTerm,
-    onChangeSearchTerm,
-    searchDropdownResults,
-    activeFilter,
-    onSelectFilter,
-    onResetAndRecenter,
-    onSelectRoomAndFocus,
-    onSelectStudentTerm,
-    simulatedAt,
-    setSimulatedAt,
-    evaluatedDayOfWeekLabel,
-    evaluatedFormattedBR,
-    isFetching,
-    activeOverlay,
-    setActiveOverlay,
-  } = props;
+export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
+  socketConnected, searchTerm, onChangeSearchTerm, searchDropdownResults,
+  activeFilter, onSelectFilter, onResetAndRecenter, onSelectRoomAndFocus,
+  onSelectStudentTerm, simulatedAt, setSimulatedAt, evaluatedDayOfWeekLabel,
+  evaluatedFormattedBR, isFetching, activeOverlay, setActiveOverlay,
+}) => {
   const { studentClassGroup } = useAuth();
   const headerRef = useRef<HTMLElement | null>(null);
   const searchInputId = useId();
 
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const [showSimPopover, setShowSimPopover] = useState(false);
-  const [simDate, setSimDate] = useState(getTodayDateStringSP);
-  const [simTime, setSimTime] = useState('19:30');
+  const [simDate, setSimDate] = useState(
+    () => resolveSimulatorFieldsSP(simulatedAt)?.simDate ?? getTodayDateStringSP()
+  );
+  const [simTime, setSimTime] = useState(
+    () => resolveSimulatorFieldsSP(simulatedAt)?.simTime ?? '19:30'
+  );
+
+  useEffect(() => {
+    const resolved = resolveSimulatorFieldsSP(simulatedAt);
+    if (!resolved) return;
+    setSimDate(resolved.simDate);
+    setSimTime(resolved.simTime);
+  }, [simulatedAt]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {

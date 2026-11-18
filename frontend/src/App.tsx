@@ -49,6 +49,10 @@ const AppShell: React.FC = () => {
     getDefaultInitialTimestamp
   );
   const [selectedRoomCode, setSelectedRoomCode] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{
+    code: string;
+    nonce: number;
+  } | null>(null);
   const [preselectedOpEnvId, setPreselectedOpEnvId] = useState<
     string | undefined
   >(undefined);
@@ -98,6 +102,10 @@ const AppShell: React.FC = () => {
 
   const handleInspectRoomInMap = (roomCode: string) => {
     setSelectedRoomCode(roomCode);
+    setFocusRequest((prev) => ({
+      code: roomCode,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
     setActiveOverlay(null);
   };
 
@@ -129,6 +137,7 @@ const AppShell: React.FC = () => {
         setSimulatedAt={setSimulatedAt}
         selectedRoomCode={selectedRoomCode}
         setSelectedRoomCode={setSelectedRoomCode}
+        focusRequest={focusRequest}
         onNavigateToOperation={handleNavigateToOperation}
         activeOverlay={activeOverlay}
         setActiveOverlay={setActiveOverlay}

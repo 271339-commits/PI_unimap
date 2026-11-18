@@ -1,16 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { extractApiErrorMessage, releaseImpedimentRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { CampusMap2D, CampusMap2DHandle } from '../components/CampusMap2D';
 import {
-  FloatingOverlayTab,
-  MapFloatingHeader,
-  MapRoomDetailsCard,
-  MapStatusLegend,
-  MapStudentGuideCard,
-  MapZoomControls,
-  useMapSearchAndGuide,
+  FloatingOverlayTab, MapFloatingHeader, MapRoomDetailsCard,
+  MapStatusLegend, MapStudentGuideCard, MapZoomControls, useMapSearchAndGuide,
 } from '../components/map';
 
 export type { FloatingOverlayTab };
@@ -20,6 +15,7 @@ interface MapPageProps {
   setSimulatedAt: (isoOrUndefined: string | undefined) => void;
   selectedRoomCode: string | null;
   setSelectedRoomCode: (code: string | null) => void;
+  focusRequest?: { code: string; nonce: number } | null;
   onNavigateToOperation: (environmentId: string, scheduleId?: string) => void;
   activeOverlay: FloatingOverlayTab;
   setActiveOverlay: (overlay: FloatingOverlayTab) => void;
@@ -27,14 +23,8 @@ interface MapPageProps {
 }
 
 export const MapPage: React.FC<MapPageProps> = ({
-  simulatedAt,
-  setSimulatedAt,
-  selectedRoomCode,
-  setSelectedRoomCode,
-  onNavigateToOperation,
-  activeOverlay,
-  setActiveOverlay,
-  socketConnected,
+  simulatedAt, setSimulatedAt, selectedRoomCode, setSelectedRoomCode,
+  focusRequest, onNavigateToOperation, activeOverlay, setActiveOverlay, socketConnected,
 }) => {
   const { isAdmin, studentClassGroup, setStudentClassGroup } = useAuth();
   const queryClient = useQueryClient();
@@ -68,6 +58,13 @@ export const MapPage: React.FC<MapPageProps> = ({
     mapRef.current?.focusNode(code);
   };
 
+  useEffect(() => {
+    if (!focusRequest?.code) return;
+    setActiveRouteTargetCode(null);
+    setReleaseFeedback(null);
+    mapRef.current?.focusNode(focusRequest.code);
+  }, [focusRequest]);
+
   const handleSelectStudentTerm = (term: string) => {
     setStudentClassGroup(term);
     const matchEnv =
@@ -82,7 +79,7 @@ export const MapPage: React.FC<MapPageProps> = ({
     setReleasingId(impedimentId);
     setReleaseFeedback(null);
     try {
-      await releaseImpedimentRequest(impedimentId, revertTransfers);
+      await releaseImpedimentRequest(impedimentId, revertTransfers, simulatedAt);
       await queryClient.invalidateQueries({ queryKey: ['occupancy'] });
       await queryClient.invalidateQueries({ queryKey: ['agenda'] });
       await queryClient.invalidateQueries({ queryKey: ['audit-history'] });

@@ -73,7 +73,7 @@
 
 ---
 
-### [ ] T04 — [FRONTEND] Propagar `simulatedAt` na Liberação do Mapa, Sincronizar Simulador e Focar Sala Vinda da Agenda (`#05` / `4.2`, `#06` / `4.3`)
+### [x] T04 — [FRONTEND] Propagar `simulatedAt` na Liberação do Mapa, Sincronizar Simulador e Focar Sala Vinda da Agenda (`#05` / `4.2`, `#06` / `4.3`)
 - **Depende de:** T01, T02
 - **CAs atendidos:** CA-02, CA-03, CA-05
 - **Arquivos permitidos:**
