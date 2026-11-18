@@ -76,7 +76,7 @@
 
 ---
 
-### [ ] T04 — [FRONTEND] Fatiar `useMapPanZoom.ts` em Tipos, Gestos e Câmera (`<= 200` Linhas) (`#11`)
+### [x] T04 — [FRONTEND] Fatiar `useMapPanZoom.ts` em Tipos, Gestos e Câmera (`<= 200` Linhas) (`#11`)
 - **Depende de:** T03
 - **CAs atendidos:** CA-03, CA-06
 - **Arquivos permitidos:**
