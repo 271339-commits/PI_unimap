@@ -66,7 +66,7 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
 
   const { data: activeOps } = useQuery({
     queryKey: ['active-operations'],
-    queryFn: fetchActiveOperations,
+    queryFn: () => fetchActiveOperations(),
     enabled: isAdmin,
   });
 

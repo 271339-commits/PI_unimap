@@ -32,7 +32,7 @@
 
 ---
 
-### [ ] T02 — [FRONTEND] Propagar `dayOfWeek`, `referenceAt` e `?at=` nas Funções de `services/api.ts` (`#05` / `4.1`, `4.2`)
+### [x] T02 — [FRONTEND] Propagar `dayOfWeek`, `referenceAt` e `?at=` nas Funções de `services/api.ts` (`#05` / `4.1`, `4.2`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01, CA-02, CA-03
 - **Arquivos permitidos:**

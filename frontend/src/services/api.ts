@@ -116,6 +116,12 @@ export async function fetchSchedulesAgenda(params?: {
 // ==========================================
 // 4. Operações Administrativas (Transferência / Cancelamento / Impedimentos)
 // ==========================================
+function normalizeOptionalString(value?: string): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export async function registerOperationalChange(payload: {
   scheduleId?: string;
   originEnvironmentId?: string;
@@ -124,6 +130,8 @@ export async function registerOperationalChange(payload: {
   reason: string;
   startsAt?: string;
   endsAt?: string;
+  dayOfWeek?: number;
+  referenceAt?: string;
   applyOriginImpediment?: boolean;
   impedimentSeverity?: ImpedimentSeverity;
 }) {
@@ -131,26 +139,55 @@ export async function registerOperationalChange(payload: {
   return data;
 }
 
-export async function fetchActiveOperations(): Promise<ActiveOperationsResponse> {
-  const { data } = await apiClient.get<ActiveOperationsResponse>(
-    '/operations/active'
-  );
+export async function fetchActiveOperations(params?: {
+  at?: string;
+  referenceAt?: string;
+}): Promise<ActiveOperationsResponse> {
+  const queryParams: { at?: string; referenceAt?: string } = {};
+  const at = normalizeOptionalString(params?.at);
+  const referenceAt = normalizeOptionalString(params?.referenceAt);
+  if (at) queryParams.at = at;
+  if (referenceAt) queryParams.referenceAt = referenceAt;
+
+  const { data } =
+    Object.keys(queryParams).length > 0
+      ? await apiClient.get<ActiveOperationsResponse>('/operations/active', {
+          params: queryParams,
+        })
+      : await apiClient.get<ActiveOperationsResponse>('/operations/active');
   return data;
 }
 
 export async function releaseImpedimentRequest(
   impedimentId: string,
-  revertAssociatedTransfers = false
+  revertAssociatedTransfers = false,
+  referenceAt?: string
 ) {
+  const normalizedRef = normalizeOptionalString(referenceAt);
+  const payload: {
+    revertAssociatedTransfers: boolean;
+    referenceAt?: string;
+  } = normalizedRef
+    ? { revertAssociatedTransfers, referenceAt: normalizedRef }
+    : { revertAssociatedTransfers };
+
   const { data } = await apiClient.patch(
     `/impediments/${impedimentId}/release`,
-    { revertAssociatedTransfers }
+    payload
   );
   return data;
 }
 
-export async function revokeOperationRequest(changeId: string) {
-  const { data } = await apiClient.patch(`/operations/${changeId}/revoke`);
+export async function revokeOperationRequest(
+  changeId: string,
+  referenceAt?: string
+) {
+  const normalizedRef = normalizeOptionalString(referenceAt);
+  const { data } = normalizedRef
+    ? await apiClient.patch(`/operations/${changeId}/revoke`, {
+        referenceAt: normalizedRef,
+      })
+    : await apiClient.patch(`/operations/${changeId}/revoke`);
   return data;
 }
 
