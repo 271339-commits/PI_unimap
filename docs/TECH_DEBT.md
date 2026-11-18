@@ -1,11 +1,11 @@
 # Auditoria de Dívida Técnica (`TECH_DEBT.md`)
 
-> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004 e Spec 005), dividido em cinco seções principais:
+> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004, Spec 005 e Spec 006), dividido em cinco seções principais:
 > 1. **Arquivos excessivamente longos (`> 200 linhas`, conforme `AGENTS.md`)** ou com mistura de regras de negócio com apresentação/infraestrutura;
 > 2. **Pontos de vulnerabilidade na responsividade** (*mobile vs. desktop*) no mapa, controles e painéis flutuantes;
 > 3. **Dados *hardcoded* (estáticos no código)** que devem ser migrados para a API e o banco de dados oficial da UNIFIO;
 > 4. **Locais onde o código pode falhar ou quebrar** (inconsistências de estado, fuso horário, erros não tratados e falhas lógicas);
-> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Roadmap de Specs (`Spec 006` a `Spec 011`)**.
+> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Roadmap de Specs (`Spec 007` a `Spec 011`)**.
 
 ---
 
@@ -21,13 +21,13 @@
   - `infrastructureCatalog.ts`: `121` físicas / `116` não-vazias
   - `academicCatalog.ts`: `80` físicas / `76` não-vazias
   - `index.ts`: `5` físicas / `5` não-vazias
-- **✅ RESOLVIDO (Spec 002) — `backend/src/services/OccupancyEngineService.ts`:** Reduzido de **709 linhas físicas (629 não-vazias)** para **85 linhas físicas (77 não-vazias)**, atuando como *Facade* para 6 submódulos coesos e abaixo do limite de 200 linhas em `backend/src/services/occupancy/`:
+- **✅ RESOLVIDO (Spec 002) — `backend/src/services/OccupancyEngineService.ts`:** Reduzido de **709 linhas físicas (629 não-vazias)** para **85 linhas físicas (77 não-vazias)** na Spec 002 (atualmente **86 físicas / 78 não-vazias** pós-Spec 006), atuando como *Facade* para 6 submódulos coesos e abaixo do limite de 200 linhas em `backend/src/services/occupancy/`:
   - `occupancyChangeResolvers.ts`: `197` físicas / `179` não-vazias
   - `occupancyPrecedenceEvaluator.ts`: `147` físicas / `134` não-vazias
-  - `occupancyAllocationValidator.ts`: `113` físicas / `100` não-vazias
+  - `occupancyAllocationValidator.ts`: `146` físicas / `129` não-vazias (era `113`/`100` na Spec 002; estendido na Spec 006)
   - `occupancySearchFilter.ts`: `97` físicas / `83` não-vazias
   - `occupancyPresentation.ts`: `50` físicas / `46` não-vazias
-  - `index.ts`: `27` físicas / `23` não-vazias
+  - `index.ts`: `28` físicas / `24` não-vazias (era `27`/`23` na Spec 002; estendido na Spec 006)
 
 ### Arquivos Ativos Acima de 200 Linhas (Auditoria Completa `.ts` / `.tsx`)
 A tabela a seguir consolida os **11 arquivos de código ativos** que atualmente excedem o teto de **200 linhas** no repositório (`backend/src`, `backend/prisma` e `frontend/src`):
@@ -35,14 +35,14 @@ A tabela a seguir consolida os **11 arquivos de código ativos** que atualmente 
 | # | Arquivo | Linhas Físicas | Linhas Não-Vazias | Camada | Tipo | Severidade | Diagnóstico Arquitetural |
 | :- | :--- | :---: | :---: | :--- | :--- | :---: | :--- |
 | 1 | `frontend/src/pages/OperationsAdminPage.tsx` | **640** | **601** | Frontend | View/Page | 🔴 Alta | **Violação crítica da Regra de 200 Linhas.** Monólito misturando formulário com wizard de 6 etapas, chamadas diretas à API, liberação de bloqueios e regras de priorização de salas. |
-| 2 | `backend/src/services/OperationService.ts` | **508** | **452** | Backend | Service | 🟠 Média-Alta | Acopla resolução de escopo de horários, transação direta com Prisma (ignorando a camada `repositories/`), montagem de descrições de log e disparo WebSocket. |
+| 2 | `backend/src/services/OperationService.ts` | **512** | **457** | Backend | Service | 🟠 Média-Alta | Acopla resolução de escopo de horários, transação direta com Prisma (ignorando a camada `repositories/`), montagem de descrições de log e disparo WebSocket. |
 | 3 | `frontend/src/constants/mapConfig.ts` | **414** | **394** | Frontend | Constantes | 🟡 Média | Concentra parâmetros de câmera, chips de filtro, presets temporais e caminhos/vetores SVG brutos do terreno e dos blocos. |
 | 4 | `frontend/src/pages/AgendaPage.tsx` | **382** | **359** | Frontend | View/Page | 🟠 Média | **Violação da Regra de 200 Linhas.** Agrupa em um único arquivo: barra de filtros, avisos operacionais, agrupamento por horário (`groupedBySlot`) e cards de aula. |
 | 5 | `backend/src/services/CrudService.ts` | **362** | **324** | Backend | Service | 🟠 Média | Serviço genérico para múltiplas entidades distintas, injetando `prisma` diretamente e contornando a camada de repositórios. |
-| 6 | `frontend/src/context/AuthContext.tsx` | **349** | **324** | Frontend | Context/UI | 🟠 Média | **Violação da Regra de 200 Linhas.** Mistura o estado global de autenticação com JSX do elemento modal `<dialog>`, credenciais de teste e seleção de turmas. |
-| 7 | `frontend/src/components/map/useMapPanZoom.ts` | **342** | **312** | Frontend | Hook | 🟡 Média | Centraliza a matemática de matrizes 2D, pan, zoom, pinch touch, timers de transição e manipulações imperativas no SVG. |
-| 8 | `frontend/src/types/api.ts` | **338** | **317** | Frontend | Types | 🟢 Baixa | Duplicação manual de DTOs do backend (ausência de pacote de contratos compartilhado ou modularização por domínio). |
-| 9 | `backend/src/services/ScheduleService.ts` | **337** | **306** | Backend | Service | 🟡 Média | Combina a montagem do Read Model da agenda acadêmica (com formatação de banners de UI) e a escrita/desativação de horários acessando `prisma` diretamente. |
+| 6 | `backend/src/services/ScheduleService.ts` | **350** | **318** | Backend | Service | 🟡 Média | Combina a montagem do Read Model da agenda acadêmica (com formatação de banners de UI) e a escrita/desativação de horários acessando `prisma` diretamente. |
+| 7 | `frontend/src/context/AuthContext.tsx` | **349** | **324** | Frontend | Context/UI | 🟠 Média | **Violação da Regra de 200 Linhas.** Mistura o estado global de autenticação com JSX do elemento modal `<dialog>`, credenciais de teste e seleção de turmas. |
+| 8 | `frontend/src/components/map/useMapPanZoom.ts` | **342** | **312** | Frontend | Hook | 🟡 Média | Centraliza a matemática de matrizes 2D, pan, zoom, pinch touch, timers de transição e manipulações imperativas no SVG. |
+| 9 | `frontend/src/types/api.ts` | **338** | **317** | Frontend | Types | 🟢 Baixa | Duplicação manual de DTOs do backend (ausência de pacote de contratos compartilhado ou modularização por domínio). |
 | 10 | `frontend/src/App.tsx` | **295** | **270** | Frontend | Root | 🟠 Média | **Violação da Regra de 200 Linhas.** Agrupa a lógica de fallback do simulador temporal, o ciclo de vida do cliente Socket.IO e a casca dos modais de overlay. |
 | 11 | `frontend/src/services/api.ts` | **263** | **236** | Frontend | Service/HTTP | 🟢 Baixa | Concentra cliente Axios, interceptores de token e funções de todos os domínios (`auth`, `occupancy`, `agenda`, `operations`, `audit`, `crud`). |
 
@@ -154,35 +154,34 @@ Para que o sistema passe de protótipo/MVP para produção integrado aos sistema
 
 Mapeamento de comportamentos anômalos, inconsistências de concorrência ou falhas funcionais presentes na implementação (todos cobertos por testes diagnósticos automatizados criados na Spec 001 em `backend/tests/integration/techDebt.bugs.spec.ts` e `frontend/src/constants/spatial/__tests__/spatialNodes.spec.ts`):
 
-### 4.1. Quebra na Seleção de Aulas em Dias Diferentes de Segunda-Feira
-- **Localização:** `frontend/src/pages/OperationsAdminPage.tsx` (linhas 62–65) e `backend/src/services/OperationService.ts` (linhas 57–74).
-- **Mecanismo da falha:**
-  1. No seletor de programação afetada (`OperationsAdminPage.tsx:64`), a requisição foi fixada com `dayOfWeek: 1` (Segunda-feira). Se o coordenador operar em uma Terça ou Quarta-feira, selecionará o `scheduleId` de Segunda-feira.
-  2. Caso utilize a opção `"Todas as aulas programadas desta sala no turno"` (`scheduleId: undefined`), quando não encontra aulas no dia `startsAt` (`daySchedules.length === 0`), o `OperationService.ts:68-73` faz fallback buscando **todas as aulas ativas da sala de Segunda a Sexta**. Se a sala de destino possuir qualquer aula agendada em qualquer outro dia da semana, a operação falha com erro `409 Conflict (DESTINATION_CONFLICT)`.
+### 4.1. Quebra na Seleção de Aulas em Dias Diferentes de Segunda-Feira — ✅ PARCIALMENTE RESOLVIDO (Spec 006)
+- **Localização:** `frontend/src/pages/OperationsAdminPage.tsx` (linhas 62–65 — **pendente na Spec 007**) e `backend/src/services/OperationService.ts` (**✅ resolvido na Spec 006**).
+- **Status e Escopo Remanescente:**
+  1. **✅ Backend (`Spec 006` / Fila `#04`):** Removido o fallback semanal de Segunda a Sexta em `OperationService.ts`, passando a respeitar estritamente `input.dayOfWeek` ou o dia derivado em `America/Sao_Paulo` (`startsAt` / `referenceAt`).
+  2. **Pendente Frontend (`Spec 007` / Fila `#05`):** No seletor de programação afetada (`OperationsAdminPage.tsx:64`), a requisição ainda fixa `dayOfWeek: 1` (Segunda-feira), exigindo cálculo dinâmico em `America/Sao_Paulo`.
 
-### 4.2. Dessincronia entre o Simulador Temporal e o Relógio Real do Backend
-- **Localização:** `frontend/src/App.tsx` (linhas 19–42), `backend/src/services/OperationService.ts` (linhas 39–43, 321, 346, 412 e 453), `backend/src/repositories/environment.repository.ts` (linhas 10–13) e `backend/src/services/occupancy/occupancyChangeResolvers.ts` (linha 21).
-- **Mecanismo da falha:** O mapa consulta dados com base no timestamp do simulador (`simulatedAt`), enquanto as rotinas de escrita (`registerOperationalChange`, `releaseImpediment`, `revokeOperationalChange`) e listagem (`listActiveOperationsAndImpediments`) utilizam `new Date()` (relógio real do servidor). Além disso, o repositório (`environment.repository.ts:10-13`) filtra `impediments: { where: { releasedAt: null } }` no carregamento do banco, embora `occupancyChangeResolvers.ts:21` avalie `(imp.releasedAt === null || imp.releasedAt > ts)`.
-- **Sintoma:** Ao clicar em `"Liberar e Reverter"` em horário fora da aula (ex: 14:00) enquanto o mapa simula `19:30` daquele mesmo dia, a gravação define `releasedAt = 14:00`. Ao avaliar o modelo para `19:30` ou para instantes anteriores (`releasedAt > simulatedAt`), a dessincronia entre `new Date()` e `simulatedAt` (e o filtro fixo `releasedAt: null` no repositório) gera leituras incoerentes de estado bloqueado/liberado e de vigência das operações no simulador.
+### 4.2. Dessincronia entre o Simulador Temporal e o Relógio Real do Backend — ✅ PARCIALMENTE RESOLVIDO (Spec 006)
+- **Localização:** `frontend/src/App.tsx` (linhas 19–42 — **pendente nas Specs 007/009**), `backend/src/services/OperationService.ts`, `backend/src/controllers/OperationController.ts`, `backend/src/utils/timezone.ts`, `backend/src/repositories/environment.repository.ts`, `backend/src/services/OccupancyEngineService.ts`, `backend/src/services/occupancy/occupancyChangeResolvers.ts` e `backend/src/services/occupancy/occupancyAllocationValidator.ts` (**✅ resolvido na Spec 006**).
+- **Status e Escopo Remanescente:**
+  1. **✅ Backend (`Spec 006` / Fila `#04`):** Adicionado `resolveSaoPauloReferenceDate` (`timezone.ts`), suporte a `referenceAt` opcional (`register`, `release`, `revoke`, `listActive?at=`) em `OperationController.ts` / `OperationService.ts`, exportado `isImpedimentActiveAt` (`occupancyChangeResolvers.ts`) e alinhada a consulta de impedimentos em `environment.repository.ts` (`{ OR: [{ releasedAt: null }, { releasedAt: { gt: at } }] }`) com `OccupancyEngineService.ts` e `occupancyAllocationValidator.ts`.
+  2. **Pendente Frontend (`Spec 007` / Fila `#05` e `Spec 009` / `#12`):** Propagar `referenceAt` (`simulatedAt`) nas mutações de `frontend/src/services/api.ts`, `App.tsx` e `MapPage.tsx`, além de remover o forçamento `getDefaultInitialTimestamp()` em `App.tsx`.
 
 ### 4.3. Ambientes Criados no CRUD Não Aparecem no Mapa e Quebram o Foco
 - **Localização:** `frontend/src/constants/spatial/buildSpatialNodes.ts` (linhas 133–153) e `CAMPUS_BLOCKS_CONFIG` (`frontend/src/constants/mapConfig.ts`).
 - **Mecanismo da falha:** O gerador de nós espaciais (`buildSpatialNodes`) itera unicamente sobre `RAW_SPATIAL_DEFINITIONS`.
 - **Sintoma:** Ao cadastrar uma nova sala no CRUD (ex: Sala `714`), ela é salva no PostgreSQL, mas não é desenhada no mapa SVG. Clicar em `"Localizar no Mapa"` na tela de Agenda chama `focusNode('714')`, que resulta em `undefined`, não movendo a câmera e mantendo o card `#room-card` fechado.
 
-### 4.4. Bloqueio Temporário Impede Cadastro de Grade Semestral
-- **Localização:** `backend/src/services/ScheduleService.ts` (linhas 231–245) e `backend/src/services/occupancy/occupancyAllocationValidator.ts` (linhas 38–54).
-- **Mecanismo da falha:** O método `evaluateEnvironmentAllocationAvailability` (chamado por `validateEnvironmentAvailabilityForAllocation`) verifica se existe qualquer `Impediment` ativo que colida com o intervalo de vigência inteiro da grade (`[2026-01-01, 2026-12-31]`).
-- **Sintoma:** Se uma sala estiver em manutenção pontual de 2 dias hoje, nenhum coordenador conseguirá cadastrar uma grade oficial para o semestre inteiro naquela sala, recebendo erro `409 Conflict (SCHEDULE_CONFLICT)`.
+### 4.4. Bloqueio Temporário Impede Cadastro de Grade Semestral — ✅ RESOLVIDO (Spec 006)
+- **Localização:** `backend/src/types/occupancy.types.ts`, `backend/src/services/occupancy/occupancyAllocationValidator.ts` e `backend/src/services/ScheduleService.ts` (**Fila `#03`**).
+- **Resolução:** Introduzido `allocationMode?: 'OPERATIONAL_TRANSFER' | 'OFFICIAL_SCHEDULE'` em `AllocationAvailabilityParams`, permitindo em `ScheduleService.createSchedule` (`OFFICIAL_SCHEDULE`) o cadastro de grade semestral sob manutenções pontuais finitas (`201 Created`) enquanto preserva bloqueio (`409 SCHEDULE_CONFLICT`) para impedimentos sem prazo (`endsAt === null`), impedimentos que cubram 100% da vigência `[validFrom, validUntil]` (`RN05`/`RN07`) e conflitos recorrentes (`RN10`).
 
-### 4.5. Inativação de Bloco Ignorada pelo Motor de Ocupação
-- **Localização:** `backend/src/services/occupancy/occupancyPrecedenceEvaluator.ts` (linha 79), `backend/src/services/occupancy/occupancyAllocationValidator.ts` (linha 29), `backend/src/services/CrudService.ts` (linhas 53–75), `backend/src/controllers/CrudController.ts` e `backend/src/routes/index.ts`.
-- **Mecanismo da falha:** Tanto a avaliação de precedência (`occupancyPrecedenceEvaluator.ts:79`) quanto a validação de alocação (`occupancyAllocationValidator.ts:29`) checam apenas `!env.isActive`, sem verificar `!env.floor.block.isActive`. Além disso, embora `crudService.toggleBlockActive` exista em `CrudService.ts:53-75`, não há handler em `CrudController.ts` nem rota `PATCH /api/v1/blocks/:id/active` registrada em `routes/index.ts`.
-- **Sintoma:** Ao desativar um bloco inteiro administrativamente, não há endpoint HTTP exposto para o toggle e suas salas continuam sendo exibidas como livres ou ocupadas no mapa.
+### 4.5. Inativação de Bloco Ignorada pelo Motor de Ocupação — ✅ RESOLVIDO (Spec 006)
+- **Localização:** `backend/src/services/occupancy/occupancyPrecedenceEvaluator.ts`, `backend/src/services/occupancy/occupancyAllocationValidator.ts`, `backend/src/controllers/CrudController.ts` e `backend/src/routes/index.ts` (**Fila `#02`**).
+- **Resolução:** `occupancyPrecedenceEvaluator.ts` e `occupancyAllocationValidator.ts` passaram a verificar `!env.isActive || !env.floor.block.isActive` (classificando como `INACTIVE`, `precedenceLevel: 1` e bloqueando alocações por `RN06`), e a rota administrativa `PATCH /api/v1/blocks/:id/active` (`authenticate`, `requireAdmin`) foi exposta em `CrudController.toggleBlockActive` + `routes/index.ts` com emissão de `occupancy:updated`.
 
-### 4.6. Tratamento Incompleto de Erros do Prisma Causando Falhas 500
-- **Localização:** `backend/src/middlewares/error.middleware.ts` (linhas 34–58).
-- **Mecanismo da falha:** O middleware intercepta apenas o código `P2002` (unicidade -> `409`). Códigos comuns como `P2025` (registro não encontrado em update) ou `P2003` (falha de chave estrangeira) caem no handler genérico `500 INTERNAL_SERVER_ERROR`, vazando mensagens internas da infraestrutura na resposta da API.
+### 4.6. Tratamento Incompleto de Erros do Prisma Causando Falhas 500 — ✅ RESOLVIDO (Spec 006)
+- **Localização:** `backend/src/middlewares/error.middleware.ts` (**Fila `#01`**).
+- **Resolução:** `errorHandler` passou a mapear `Prisma.PrismaClientKnownRequestError` `P2025` (`404 RECORD_NOT_FOUND`), `P2003` (`400 FOREIGN_KEY_VIOLATION`) e `P2023` (`400 INVALID_IDENTIFIER`), preservando `P2002` (`409 UNIQUE_CONSTRAINT_VIOLATION`) sem vazar `500 INTERNAL_SERVER_ERROR`.
 
 ---
 
@@ -197,22 +196,22 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 
 | Posição | Camada | Ref. `TECH_DEBT` | Severidade | Descrição & Arquivos Alvo Verificados | Pré-requisitos | Checker de Verificação | Spec Sugerida |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- | :---: |
-| **`#01`** | `[BACKEND]` | `4.6` | 🔴 Alta | Mapear Prisma `P2025` (`404 RECORD_NOT_FOUND`) e `P2003` (`400 FOREIGN_KEY_VIOLATION` / `409`) evitando vazamento `500` em `backend/src/middlewares/error.middleware.ts` (`34–58`) e atualizar teste em `backend/tests/integration/techDebt.bugs.spec.ts`. | Nenhum | `cd backend; npx tsc --noEmit; npm test` (validar resposta `404`/`400` para `P2025`/`P2003` no `techDebt.bugs.spec.ts`) | **Spec 006** |
-| **`#02`** | `[BACKEND]` | `4.5` | 🔴 Alta | Considerar `!env.floor.block.isActive` em `backend/src/services/occupancy/occupancyPrecedenceEvaluator.ts:79` e `occupancyAllocationValidator.ts:29`, além de expor `PATCH /api/v1/blocks/:id/active` em `backend/src/controllers/CrudController.ts` e `backend/src/routes/index.ts` acionando `CrudService.ts:53–75`. | `#01` | `cd backend; npx tsc --noEmit; npm test` (validar status `INACTIVE` no `techDebt.bugs.spec.ts` com `at` em `America/Sao_Paulo`) | **Spec 006** |
-| **`#03`** | `[BACKEND]` | `4.4` | 🔴 Alta | Impedir que bloqueios pontuais bloqueiem cadastro de grade semestral em `backend/src/services/ScheduleService.ts:231–245` e `backend/src/services/occupancy/occupancyAllocationValidator.ts:38–54` (diferenciando conflito recorrente de manutenção pontual e preservando `RN05`/`RN07`/`RN10`). | `#01` | `cd backend; npx tsc --noEmit; npm test` (validar criação da grade `201` em `techDebt.bugs.spec.ts` sob impedimento de 2 dias) | **Spec 006** |
-| **`#04`** | `[BACKEND]` | `4.1`, `4.2` | 🔴 Crítica | Corrigir escopo de dia em `backend/src/services/OperationService.ts:57–74` (remover fallback para todos os dias da semana) e suportar `referenceAt` / janela de `releasedAt` consistente em `OperationService.ts:39–43,321,346,412,453`, `OperationController.ts`, `backend/src/repositories/environment.repository.ts:10–13` e `backend/src/services/occupancy/occupancyChangeResolvers.ts:21`. | `#01` | `cd backend; npx tsc --noEmit; npm test` (validar `America/Sao_Paulo` em `techDebt.bugs.spec.ts` sem `DESTINATION_CONFLICT` indevido e sem dessincronia `simulatedAt` vs. `releasedAt`) | **Spec 006** |
-| **`#05`** | `[FRONTEND]` | `4.1`, `4.2` | 🔴 Crítica | Enviar `dayOfWeek` dinâmico (calculado em `America/Sao_Paulo` a partir de `simulatedAt` ou data selecionada) em `frontend/src/pages/OperationsAdminPage.tsx:62–65` e propagar `referenceAt` (`simulatedAt`) nas mutações de `frontend/src/services/api.ts`, `frontend/src/App.tsx` e `frontend/src/pages/MapPage.tsx`. | `#04` | `cd frontend; npx tsc --noEmit; npm test; npm run build` (testar seleção de aulas em Terça/Quarta e liberação no simulador `America/Sao_Paulo`) | **Spec 007** |
+| **`#01`** | `[BACKEND]` | `4.6` | 🔴 Alta | **✅ RESOLVIDO (Spec 006):** Mapeado Prisma `P2025` (`404 RECORD_NOT_FOUND`), `P2003` (`400 FOREIGN_KEY_VIOLATION`) e `P2023` (`400 INVALID_IDENTIFIER`) preservando `P2002` (`409`) em `backend/src/middlewares/error.middleware.ts`, validado em `techDebt.bugs.spec.ts` e `spec006.regression.spec.ts`. | Nenhum | `cd backend; npx tsc --noEmit; npm test` | **Spec 006 (Concluída)** |
+| **`#02`** | `[BACKEND]` | `4.5` | 🔴 Alta | **✅ RESOLVIDO (Spec 006):** Propagado `!env.floor.block.isActive` (`INACTIVE` / `RN06`) em `occupancyPrecedenceEvaluator.ts` e `occupancyAllocationValidator.ts`, e exposto `PATCH /api/v1/blocks/:id/active` em `CrudController.ts` e `routes/index.ts` com evento `occupancy:updated`. | `#01` | `cd backend; npx tsc --noEmit; npm test` | **Spec 006 (Concluída)** |
+| **`#03`** | `[BACKEND]` | `4.4` | 🔴 Alta | **✅ RESOLVIDO (Spec 006):** Adicionado `allocationMode: 'OFFICIAL_SCHEDULE'` em `occupancy.types.ts`, `occupancyAllocationValidator.ts` e `ScheduleService.createSchedule`, permitindo grade semestral sob manutenção pontual finita enquanto mantém `RN05`/`RN07`/`RN10`. | `#01` | `cd backend; npx tsc --noEmit; npm test` | **Spec 006 (Concluída)** |
+| **`#04`** | `[BACKEND]` | `4.1`, `4.2` | 🔴 Crítica | **✅ RESOLVIDO (Spec 006):** Removido fallback semanal em `OperationService.ts`, adicionado `resolveSaoPauloReferenceDate` (`timezone.ts`) e suporte a `referenceAt`/`?at=` em `OperationController.ts`/`OperationService.ts`, alinhando `environment.repository.ts`, `OccupancyEngineService.ts`, `occupancyChangeResolvers.ts` (`isImpedimentActiveAt`) e `occupancyAllocationValidator.ts`. | `#01` | `cd backend; npx tsc --noEmit; npm test` | **Spec 006 (Concluída)** |
+| **`#05`** | `[FRONTEND]` | `4.1`, `4.2` | 🔴 Crítica | Enviar `dayOfWeek` dinâmico (calculado em `America/Sao_Paulo` a partir de `simulatedAt` ou data selecionada) em `frontend/src/pages/OperationsAdminPage.tsx:62–65` e propagar `referenceAt` (`simulatedAt`) nas mutações de `frontend/src/services/api.ts`, `frontend/src/App.tsx` e `frontend/src/pages/MapPage.tsx`. | `✅ #04 (Spec 006)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` (testar seleção de aulas em Terça/Quarta e liberação no simulador `America/Sao_Paulo`) | **Spec 007** |
 | **`#06`** | `[FRONTEND]` | `4.3` | 🟠 Média-Alta | Garantir renderização e foco (`focusNode`) para novas salas criadas via CRUD fora de `RAW_SPATIAL_DEFINITIONS` em `frontend/src/constants/spatial/buildSpatialNodes.ts:133–153`, `frontend/src/constants/mapConfig.ts` (`CAMPUS_BLOCKS_CONFIG`) e `frontend/src/components/CampusMap2D.tsx`. | Nenhum | `cd frontend; npx tsc --noEmit; npm test; npm run build` (validar criação/foco de sala nova ex: `714` em `spatialNodes.spec.ts`) | **Spec 007** |
 
 ### Onda 2 — Arquivos `> 200` Linhas e Desacoplamento Arquitetural (Seção 1: `#07` a `#12`)
 
 | Posição | Camada | Ref. `TECH_DEBT` | Severidade | Descrição & Arquivos Alvo Verificados | Pré-requisitos | Checker de Verificação | Spec Sugerida |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- | :---: |
-| **`#07`** | `[BACKEND]` | `1.#2`, `1.1` | 🟠 Média-Alta | Modularizar `backend/src/services/OperationService.ts` (`508` físicas / `452` não-vazias) em sub-serviços `<= 200` linhas e mover queries diretas `prisma.*` para repositórios dedicados (`backend/src/repositories/operation.repository.ts`, `impediment.repository.ts`). | `#04` | `cd backend; npx tsc --noEmit; npm test` + auditoria PowerShell confirmando cada arquivo resultante `<= 200` linhas | **Spec 008** |
-| **`#08`** | `[BACKEND]` | `1.#5`, `1.#9`, `1.1` | 🟠 Média | Modularizar `backend/src/services/CrudService.ts` (`362` / `324`) e `backend/src/services/ScheduleService.ts` (`337` / `306`) em módulos `<= 200` linhas e isolar todo acesso `prisma.*` em `backend/src/repositories/`. | `#02`, `#03` | `cd backend; npx tsc --noEmit; npm test` + auditoria PowerShell confirmando `<= 200` linhas por arquivo | **Spec 008** |
+| **`#07`** | `[BACKEND]` | `1.#2`, `1.1` | 🟠 Média-Alta | Modularizar `backend/src/services/OperationService.ts` (`512` físicas / `457` não-vazias) em sub-serviços `<= 200` linhas e mover queries diretas `prisma.*` para repositórios dedicados (`backend/src/repositories/operation.repository.ts`, `impediment.repository.ts`). | `✅ #04 (Spec 006)` | `cd backend; npx tsc --noEmit; npm test` + auditoria PowerShell confirmando cada arquivo resultante `<= 200` linhas | **Spec 008** |
+| **`#08`** | `[BACKEND]` | `1.#5`, `1.#6`, `1.1` | 🟠 Média | Modularizar `backend/src/services/CrudService.ts` (`362` / `324`) e `backend/src/services/ScheduleService.ts` (`350` / `318`) em módulos `<= 200` linhas e isolar todo acesso `prisma.*` em `backend/src/repositories/`. | `✅ #02, #03 (Spec 006)` | `cd backend; npx tsc --noEmit; npm test` + auditoria PowerShell confirmando `<= 200` linhas por arquivo | **Spec 008** |
 | **`#09`** | `[FRONTEND]` | `1.#1` | 🔴 Alta | Decompor `frontend/src/pages/OperationsAdminPage.tsx` (`640` físicas / `601` não-vazias) em subcomponentes de etapas/formulário e hooks dedicados abaixo de `200` linhas (`AGENTS.md`). | `#05` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + `(Get-Content ...).Count <= 200` em todos os arquivos tocados | **Spec 009** |
-| **`#10`** | `[FRONTEND]` | `1.#4`, `1.#6` | 🟠 Média | Decompor `frontend/src/pages/AgendaPage.tsx` (`382` / `359`) e `frontend/src/context/AuthContext.tsx` (`349` / `324`, separando o `<dialog>` de login em componente próprio) em módulos `<= 200` linhas. | Nenhum | `cd frontend; npx tsc --noEmit; npm test; npm run build` + contagem `<= 200` linhas por arquivo | **Spec 009** |
-| **`#11`** | `[FRONTEND]` | `1.#3`, `1.#7`, `1.#8`, `1.#10`, `1.#11` | 🟡 Média | Fatiar `frontend/src/App.tsx` (`295` / `270`), `frontend/src/components/map/useMapPanZoom.ts` (`342` / `312`), `frontend/src/constants/mapConfig.ts` (`414` / `394`), `frontend/src/types/api.ts` (`338` / `317`) e `frontend/src/services/api.ts` (`263` / `236`) em módulos coesos `<= 200` linhas. | `#05`, `#06` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + contagem `<= 200` linhas por arquivo | **Spec 009** |
+| **`#10`** | `[FRONTEND]` | `1.#4`, `1.#7` | 🟠 Média | Decompor `frontend/src/pages/AgendaPage.tsx` (`382` / `359`) e `frontend/src/context/AuthContext.tsx` (`349` / `324`, separando o `<dialog>` de login em componente próprio) em módulos `<= 200` linhas. | Nenhum | `cd frontend; npx tsc --noEmit; npm test; npm run build` + contagem `<= 200` linhas por arquivo | **Spec 009** |
+| **`#11`** | `[FRONTEND]` | `1.#3`, `1.#8`, `1.#9`, `1.#10`, `1.#11` | 🟡 Média | Fatiar `frontend/src/App.tsx` (`295` / `270`), `frontend/src/components/map/useMapPanZoom.ts` (`342` / `312`), `frontend/src/constants/mapConfig.ts` (`414` / `394`), `frontend/src/types/api.ts` (`338` / `317`) e `frontend/src/services/api.ts` (`263` / `236`) em módulos coesos `<= 200` linhas. | `#05`, `#06` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + contagem `<= 200` linhas por arquivo | **Spec 009** |
 | **`#12`** | `[FRONTEND]` | `1.1` | 🟡 Média | Centralizar apresentação visual (derivada de `status` sem ler `@deprecated` `statusLabel`, `hexColor` e `formattedNotice`) e consolidar busca/guia do estudante (`useMapSearchAndGuide.ts:68–105`, `buildSpatialNodes.ts:83–84`, `MapRoomChangesAccordion.tsx:49–50`, `App.tsx:19–42`). | `#09`, `#11` | `cd frontend; npx tsc --noEmit; npm test; npm run build` (validar zero uso de campos `@deprecated` no cliente e comportamento consistente em `America/Sao_Paulo`) | **Spec 009** |
 
 ### Onda 3 — Responsividade Mobile-First e Touch UI (Seção 2: `#13` a `#15`)
@@ -234,7 +233,7 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 
 ---
 
-### Histórico de Specs Concluídas (`Spec 001` a `Spec 005`)
+### Histórico de Specs Concluídas (`Spec 001` a `Spec 006`)
 
 | Spec | Título / Foco Entregue | Impacto Registrado no `TECH_DEBT.md` | Status |
 | :--- | :--- | :--- | :---: |
@@ -243,16 +242,16 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 | **Spec 003** | Auditoria Profunda do `TECH_DEBT.md` e Fila Ordenada | Alinhou a auditoria ao teto real de `200` linhas (`AGENTS.md`) e criou a Fila Ordenada `#01`–`#19`. | ✅ CONCLUÍDA |
 | **Spec 004** | Abstração Declarativa e Modularização do `backend/prisma/seed.ts` | Reduziu `seed.ts` de `671 -> 20` linhas em 6 submódulos `<= 198` linhas (`backend/prisma/seed/*`), corrigiu comentário das 9 turmas (`3.2`) e concluiu a parte estrutural de `3.5` / `#18`. | ✅ CONCLUÍDA |
 | **Spec 005** | Incremento do `loop-executor` e SDD para Baixa no `TECH_DEBT.md` | Adicionou **Passo 6 — CLOSE** no `loop-executor`, `Débitos Alvo` no SDD, deu baixa retroativa na Spec 004 e realinhou o roadmap (`Spec 006`–`Spec 011`). | ✅ CONCLUÍDA |
+| **Spec 006** | Correção de Bugs Críticos de Backend em Runtime e Falhas Lógicas | Concluiu os itens `#01`–`#04` da Onda 1 (`4.4`, `4.5`, `4.6` e parte backend de `4.1`, `4.2`), atualizou `techDebt.bugs.spec.ts` e criou `spec006.regression.spec.ts`. | ✅ CONCLUÍDA |
 
 ---
 
-### Mapa de Agrupamento Sugerido para as Próximas Specs (`Spec 006` a `Spec 011`)
+### Mapa de Agrupamento Sugerido para as Próximas Specs (`Spec 007` a `Spec 011`)
 
 | Spec Futura | Onda | Camada / Worktree | Itens da Fila | Foco Principal | Dependência de Execução |
 | :--- | :---: | :--- | :---: | :--- | :--- |
-| **Spec 006** | Onda 1 | `[BACKEND]` | `#01`, `#02`, `#03`, `#04` | Correção de todos os bugs críticos de backend da Seção 4 (`4.1`, `4.2`, `4.4`, `4.5`, `4.6`) | Nenhuma (início imediato) |
-| **Spec 007** | Onda 1 | `[FRONTEND]` | `#05`, `#06` | Correção dos bugs de frontend da Seção 4 (`4.1`, `4.2`, `4.3`: dia dinâmico, `simulatedAt` e nós novos) | `#05` depende da Spec 006 (`#04`); `#06` pode rodar em paralelo |
-| **Spec 008** | Onda 2 | `[BACKEND]` | `#07`, `#08` | Decomposição de `OperationService`, `CrudService` e `ScheduleService` (`<= 200` linhas) + camada `repositories/` | Após Spec 006 |
+| **Spec 007** | Onda 1 | `[FRONTEND]` | `#05`, `#06` | Correção dos bugs de frontend da Seção 4 (`4.1`, `4.2`, `4.3`: dia dinâmico, `simulatedAt` e nós novos) | Pronta para execução (`#04` concluído na Spec 006; `#06` independente) |
+| **Spec 008** | Onda 2 | `[BACKEND]` | `#07`, `#08` | Decomposição de `OperationService`, `CrudService` e `ScheduleService` (`<= 200` linhas) + camada `repositories/` | Pronta para execução (após Spec 006) |
 | **Spec 009** | Onda 2 | `[FRONTEND]` | `#09`, `#10`, `#11`, `#12` | Decomposição dos arquivos `> 200` linhas no frontend + consolidação de apresentação/busca (`1.1`) | Após Spec 007 |
 | **Spec 010** | Onda 3 | `[FRONTEND]` | `#13`, `#14`, `#15` | Responsividade Mobile-First (`100dvh`, teclado virtual, touch tooltip, bounding box de rotas, HUD mobile e alvos `>= 44px`) | Após Spec 009 |
 | **Spec 011** | Onda 4 | `[BACKEND]` + `[FRONTEND]` (fatiados) | `#16` `[FE]`, `#17` `[BE]`, `#18` `[BE]` (remanescente), `#19` `[FE]` | Dinamização de turmas/turnos/vigências/env e persistência + consumo de coordenadas espaciais (`mapPosition` e 11 pontos físicos) do banco | `#17`/`#18` após Spec 008; `#16` após Spec 009; `#19` após `#18` |

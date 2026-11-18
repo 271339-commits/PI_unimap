@@ -1,7 +1,7 @@
 # PLAN 006 — Correção de Bugs Críticos de Backend em Runtime e Falhas Lógicas
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[BACKEND]` — 18 arquivos: 14 em `backend/src/` e 4 em `backend/tests/`, zero alterações em `frontend/**`, `schema.prisma` ou `package.json`)
 
 ---
