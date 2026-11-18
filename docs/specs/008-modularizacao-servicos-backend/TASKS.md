@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Criar `transaction.repository.ts`, `impediment.repository.ts` e `operation.repository.ts` (`#07`)
+### [x] T01 — [BACKEND] Criar `transaction.repository.ts`, `impediment.repository.ts` e `operation.repository.ts` (`#07`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01, CA-02, CA-06
 - **Arquivos permitidos:**
