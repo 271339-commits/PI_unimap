@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Mapear Erros Prisma `P2025`, `P2003` e `P2023` em `error.middleware.ts` (`#01` / `4.6`)
+### [!] T01 — [BACKEND] Mapear Erros Prisma `P2025`, `P2003` e `P2023` em `error.middleware.ts` (`#01` / `4.6`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01
 - **Arquivos permitidos:**
@@ -170,3 +170,6 @@
   2. Executar `cd backend; npx tsc --noEmit; npm run build; npm test` e auditar via PowerShell que todos os arquivos novos e modificados não-legados permanecem `<= 200` linhas físicas.
 - **Checker (Validação):** `cd backend; npx tsc --noEmit; npm run build; npm test`
 - **Mensagem de Commit sugerida:** `test(backend): adiciona suite regressiva complementar da Spec 006`
+
+
+> **[CIRCUIT BREAKER - T01]:** - Causa raiz: O comando Checker `cd backend; npx tsc --noEmit; npm test` falhou com exit code 1 no `npm test` (`vitest run`). Embora `npx tsc --noEmit` tenha passado com exit code 0 e os arquivos alterados (`backend/src/middlewares/error.middleware.ts` com 94 linhas e `backend/tests/integration/techDebt.bugs.spec.ts` com 185 linhas) atendam ao escopo e ao limite de 200 linhas, o servidor PostgreSQL configurado em `backend/.env` (`localhost:5432`) está inacessível (`PrismaClientInitializationError: Can't reach database server at localhost:5432`; Docker daemon / `docker-desktop` encontra-se parado e não há serviço escutando na porta 5432). Como consequência, todas as 5 suítes de integração falharam (`auth.rbac.spec.ts`, `crud.schedules.audit.spec.ts`, `occupancy.agenda.spec.ts`, `operations.impediments.spec.ts` e `techDebt.bugs.spec.ts` no `beforeAll` na linha 30, deixando o teste `[Bug 4.6]` e os demais 4 testes da suíte ignorados/skipped), impedindo a validação em runtime do CA-01. | - Violações de 200 linhas: [] | - Arquivos proibidos tocados: [] | - Resumo do Checker: npx tsc --noEmit: exit code 0 (zero errors). npm test (vitest run): exit code 1 — Test Files: 5 failed | 6 passed (11); Tests: 10 failed | 29 passed | 7 skipped (46). Unit tests passed (29/29 across 6 files), while all 5 integration suites failed due to PrismaClientInitializationError (Can't reach database server at localhost:5432), including tests/integration/techDebt.bugs.spec.ts failing in beforeAll at line 30 (5 tests skipped). Line counts: backend/src/middlewares/error.middleware.ts = 94 lines, backend/tests/integration/techDebt.bugs.spec.ts = 185 lines.
