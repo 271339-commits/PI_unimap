@@ -235,7 +235,7 @@
 
 ---
 
-### [ ] T12 — [FRONTEND] Adicionar Suítes Unitárias de Apresentação, Busca/Guia e Helpers e Auditar Teto Global `<= 200` Linhas (`#09`–`#12`)
+### [x] T12 — [FRONTEND] Adicionar Suítes Unitárias de Apresentação, Busca/Guia e Helpers e Auditar Teto Global `<= 200` Linhas (`#09`–`#12`)
 - **Depende de:** T03, T04, T05, T06, T08, T09, T11
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05, CA-06
 - **Arquivos permitidos:**
