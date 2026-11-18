@@ -155,7 +155,7 @@
 
 ---
 
-### [ ] T09 — [BACKEND] Criar Suíte Regressiva Complementar da Spec 006 e Auditar Limite de Linhas e Build
+### [x] T09 — [BACKEND] Criar Suíte Regressiva Complementar da Spec 006 e Auditar Limite de Linhas e Build
 - **Depende de:** T03, T05, T08
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05
 - **Arquivos permitidos:**
