@@ -77,6 +77,9 @@ Acionado pelo **Passo 1 (SELECT)** quando todas as tarefas do escopo ativo ating
 
 ---
 
-## 2. Regras para Execução Paralela (Worktrees ou Workflows)
-- Em execução paralela com duas worktrees (`worktrees-backend-frontend`), cada instância roda este loop filtrando seu próprio escopo (`APENAS_BACKEND` vs `APENAS_FRONTEND`) para eliminar conflitos de arquivo e porta.
-- Tarefas que dependem de contratos do Backend só entram em execução no Frontend após o merge/rebase da branch de Backend ou após a conclusão da tarefa `[BACKEND]` correspondente no repositório compartilhado.
+## 2. Regras para Execução Paralela e Orquestração Multi-Agente (`auto-tech-debt-loop`)
+- **Orquestração Multi-Agente (`run_workflow`):** Quando acionado via `.agents/workflows/tech_debt_loop.py` (skill `auto-tech-debt-loop`), este contrato é dividido entre agentes com contextos isolados e escalonamento de modelos para proteção de cota:
+  1. **`Implementer` (`model: inherit`):** Executa o **Passo 2 (ACT)** para a tarefa `T0n` atual.
+  2. **`Tester / QA` (`model: flash`):** Executa os **Passos 3, 4 e 5 (CHECK, RETRY e ADVANCE)** em contexto limpo, auditando `git status`, teto de `<= 200` linhas via PowerShell, cobertura dos `CAs` e rodando o `Checker`. A cada tarefa aprovada (`[x]`), o orquestrador realiza um **commit local atômico** (sem `git push`), garantindo rollback cirúrgico (`git checkout -- .`) caso a tarefa seguinte falhe no Circuit Breaker ou atinja limite de cota.
+  3. **`Closer` (`model: flash`):** Executa o **Passo 6 (CLOSE)** quando 100% das tarefas atingem `[x]` e realiza o commit local de fechamento da Spec e baixa no `docs/TECH_DEBT.md`.
+- **Execução Paralela com Worktrees (`worktrees-backend-frontend`):** Cada instância roda filtrando seu próprio escopo (`APENAS_BACKEND` vs `APENAS_FRONTEND`) para eliminar conflitos de arquivo e porta. Tarefas que dependem de contratos do Backend só entram em execução no Frontend após a conclusão da tarefa `[BACKEND]` correspondente.

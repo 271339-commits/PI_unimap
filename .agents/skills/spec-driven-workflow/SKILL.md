@@ -61,14 +61,16 @@ Antes de pedir aprovação, audite o `PLAN.md` sob perspectiva cética (preferen
 - Todas as interações de mapa/UI funcionam sem `hover` exclusivo, com alvo `>= 44px` e altura `100dvh`?
 - O `OccupancyEngineService` mantém o status físico efêmero (`RN12`) no fuso `America/Sao_Paulo`?
 
-### Fase 4 — Fatiamento em `TASKS.md` e Portão de Aprovação
+### Fase 4 — Fatiamento em `TASKS.md` e Portão de Aprovação (Manual vs. Auto-Grill)
 1. Quebre o `PLAN.md` aprovado em tarefas atômicas (`T01`, `T02`...) no `TASKS.md`:
    - Máximo de 1 a 3 arquivos coesos por tarefa;
    - Separação estrita entre `[BACKEND]` (`backend/**`) e `[FRONTEND]` (`frontend/**`), nunca misturando ambos na mesma tarefa;
    - Tarefas de Backend que definem contratos precedem as de Frontend;
    - Toda tarefa possui um `Checker` determinístico com exit code `0`.
-2. **Fechamento Automático pós-Execução:** Ao atingir 100% das tarefas marcadas como `[x]` no `TASKS.md` durante a execução via `loop-executor`, o **Passo 6 — CLOSE** atualizará automaticamente `SPEC.md`, `PLAN.md` e `TASKS.md` para `CONCLUÍDO` e dará baixa sincronizada dos `Débitos Alvo` em `docs/TECH_DEBT.md`.
-3. **PARE no Portão de Aprovação:** Não edite arquivos `.ts`, `.tsx`, `package.json` ou `schema.prisma` nem instale dependências antes de o usuário aprovar explicitamente o plano e as eventuais novas dependências.
+2. **Fechamento Automático pós-Execução:** Ao atingir 100% das tarefas marcadas como `[x]` no `TASKS.md` durante a execução via `loop-executor` ou `auto-tech-debt-loop`, o **Passo 6 — CLOSE** atualizará automaticamente `SPEC.md`, `PLAN.md` e `TASKS.md` para `CONCLUÍDO` e dará baixa sincronizada dos `Débitos Alvo` em `docs/TECH_DEBT.md`.
+3. **Portão de Aprovação:**
+   - **Modo Interativo Manual:** PARE no Portão de Aprovação e aguarde o aval explícito do usuário antes de editar arquivos `.ts`, `.tsx`, `package.json` ou `schema.prisma`.
+   - **Modo Autônomo (`auto-tech-debt-loop` / `.agents/workflows/tech_debt_loop.py`):** O **Agente Crítico (`Critic / Auto-Grill`)** audita os artefatos em contexto isolado (até 2 revisões com o `Planner`) e aprova automaticamente para implementação, pausando para intervenção humana **apenas** se a Spec exigir nova dependência em `package.json`, tiver ambiguidade de domínio bloqueante ou reprovar 2 vezes seguidas.
 
 ---
 
