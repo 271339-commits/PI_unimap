@@ -120,7 +120,7 @@
 
 ---
 
-### [ ] T06 — [FRONTEND] Habilitar `.spec.tsx` no Vitest, Adicionar Suítes Mobile-First / Câmera / HUD e Auditar Teto Global `<= 200` Linhas (`#13`–`#15`)
+### [x] T06 — [FRONTEND] Habilitar `.spec.tsx` no Vitest, Adicionar Suítes Mobile-First / Câmera / HUD e Auditar Teto Global `<= 200` Linhas (`#13`–`#15`)
 - **Depende de:** T03, T04, T05
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05, CA-06, CA-07
 - **Arquivos permitidos:**
