@@ -1,4 +1,8 @@
 import { EvaluatedEnvironmentDTO } from '../../types/api';
+import {
+  buildDynamicSpatialLandmark,
+  DynamicRoomPresentation,
+} from './dynamicSpatialPlacement';
 import { RAW_SPATIAL_DEFINITIONS } from './rawSpatialCatalog';
 import {
   RawSpatialRoomDef,
@@ -6,16 +10,9 @@ import {
   toWorldCoords,
 } from './spatialTypes';
 
-interface LiveRoomPresentation {
-  subjectName: string;
-  professorName: string;
-  classGroupName: string;
-  scheduleLabel: string;
-}
-
 export function resolveLiveRoomPresentation(
   liveEnv: EvaluatedEnvironmentDTO
-): LiveRoomPresentation {
+): DynamicRoomPresentation {
   const occ = liveEnv.currentOccupation;
   const imp = liveEnv.activeImpediment;
   const chg = liveEnv.activeChange;
@@ -86,7 +83,7 @@ function buildLiveSpatialLandmark(
     professorName: presentation.professorName,
     classGroupName: presentation.classGroupName,
     scheduleLabel: presentation.scheduleLabel,
-    capacityLabel: `${liveEnv.capacity} lugares`,
+    capacityLabel: `${liveEnv.capacity ?? 40} lugares`,
     walkTime: def.walkTime,
     routeWaypoints: def.routeWaypoints,
     blockOrigin: def.blockOrigin,
@@ -138,7 +135,15 @@ export function buildSpatialNodes(
     envByCode.set(env.code, env);
   }
 
-  return RAW_SPATIAL_DEFINITIONS.map((def) => {
+  const handledCodes = new Set<string>();
+  const occupiedByBlock = new Map<string, Array<[number, number]>>();
+
+  const staticNodes = RAW_SPATIAL_DEFINITIONS.map((def) => {
+    handledCodes.add(def.code);
+    const occupied = occupiedByBlock.get(def.blockFilterKey) ?? [];
+    occupied.push([def.localCenter[0], def.localCenter[1]]);
+    occupiedByBlock.set(def.blockFilterKey, occupied);
+
     const [bx, by, deg] = def.blockOrigin;
     const [lx, ly] = def.localCenter;
     const world = toWorldCoords(bx, by, deg, lx, ly);
@@ -150,5 +155,16 @@ export function buildSpatialNodes(
 
     return buildFallbackSpatialLandmark(def, world);
   });
+
+  const dynamicEnvironments = Array.from(envByCode.values())
+    .filter((env) => !handledCodes.has(env.code))
+    .sort((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true }));
+
+  const dynamicNodes = dynamicEnvironments.map((env) => {
+    const presentation = resolveLiveRoomPresentation(env);
+    return buildDynamicSpatialLandmark(env, presentation, occupiedByBlock);
+  });
+
+  return [...staticNodes, ...dynamicNodes];
 }
 

@@ -157,14 +157,19 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
     });
   });
 
-  it('buildSpatialNodes cruza RAW_SPATIAL_DEFINITIONS com DTOs reais, preserva fallbacks e ignora salas fora do catálogo (Bug 4.3)', () => {
+  it('buildSpatialNodes cruza RAW_SPATIAL_DEFINITIONS com DTOs reais, preserva fallbacks e inclui salas do CRUD (CA-04)', () => {
     const dto208 = makeEnvDto({ code: '208', name: 'Sala de Aula 208 | Central 02', status: 'BLOCKED', statusLabel: 'Impedido', hexColor: '#eab308', precedenceLevel: 3, activeImpediment: { id: 'imp-208', severity: 'BLOCKED', reason: 'Manutenção no projetor', startsAt: '2026-11-09T00:00:00.000Z', endsAt: null, createdByName: 'Coordenação' } });
     const dto210 = makeEnvDto({ code: '210', name: 'Sala de Aula 210 | Central 02', status: 'OCCUPIED', statusLabel: 'Ocupado', hexColor: '#3b82f6', precedenceLevel: 4 });
     const dto725 = makeEnvDto({ code: '725', name: 'Sala de Aula 725 | Central 07', capacity: 50, status: 'OCCUPIED', statusLabel: 'Ocupado', hexColor: '#3b82f6', precedenceLevel: 5, block: { id: 'blk-7', code: '7', name: 'Bloco 7 - Central 07' }, floor: { id: 'flr-7-2', level: 2, name: '2º Andar (Central 07)' } });
-    const extraRoom714 = makeEnvDto({ code: '714', name: 'Sala Nova 714 | Central 07' });
+    const extraRoom714 = makeEnvDto({
+      code: '714',
+      name: 'Sala Nova 714 | Central 07',
+      block: { id: 'blk-7', code: '7', name: 'Bloco 7 - Central 07' },
+      floor: { id: 'flr-7-1', level: 1, name: '1º Andar (Central 07)' },
+    });
 
     const nodes = buildSpatialNodes([dto208, dto210, dto725, extraRoom714]);
-    expect(nodes).toHaveLength(RAW_SPATIAL_DEFINITIONS.length);
+    expect(nodes).toHaveLength(RAW_SPATIAL_DEFINITIONS.length + 1);
 
     const node208 = nodes.find((n) => n.code === '208')!;
     expect(node208.status).toBe('BLOCKED');
@@ -179,7 +184,15 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
     expect(fallbackSec.id).toBe('b1-sec');
     expect(fallbackSec.evaluatedEnv).toBeUndefined();
 
-    // Documenta Bug 4.3 (TECH_DEBT.md §4.3): nova sala cadastrada no banco fora de RAW_SPATIAL_DEFINITIONS não aparece no mapa
-    expect(nodes.find((n) => n.code === '714')).toBeUndefined();
+    const node714 = nodes.find((n) => n.code === '714')!;
+    expect(node714).toMatchObject({ code: '714', shortLabel: '714', blockFilterKey: 'Bloco 7' });
+    expect(Number.isFinite(node714.targetX) && Number.isFinite(node714.targetY)).toBe(true);
+    expect({ x: node714.targetX, y: node714.targetY }).toEqual(toWorldCoords(...node714.blockOrigin, ...node714.localCenter));
+
+    const block7Peers = nodes.filter((n) => ['705', '709', '711', '712', '713', '725', '730'].includes(n.code));
+    expect(block7Peers).toHaveLength(7);
+    for (const peer of block7Peers) {
+      expect(Math.hypot(node714.localCenter[0] - peer.localCenter[0], node714.localCenter[1] - peer.localCenter[1])).toBeGreaterThanOrEqual(38);
+    }
   });
 });

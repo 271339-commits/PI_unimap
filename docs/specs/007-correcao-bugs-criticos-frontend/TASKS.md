@@ -117,7 +117,7 @@
 
 ---
 
-### [ ] T06 — [FRONTEND] Integrar Nós Dinâmicos em `buildSpatialNodes.ts` e Atualizar `spatialNodes.spec.ts` (`#06` / `4.3` — Parte 2)
+### [x] T06 — [FRONTEND] Integrar Nós Dinâmicos em `buildSpatialNodes.ts` e Atualizar `spatialNodes.spec.ts` (`#06` / `4.3` — Parte 2)
 - **Depende de:** T05
 - **CAs atendidos:** CA-04, CA-05
 - **Arquivos permitidos:**
