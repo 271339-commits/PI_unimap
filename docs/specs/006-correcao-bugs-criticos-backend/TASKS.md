@@ -94,7 +94,7 @@
 
 ---
 
-### [ ] T06 — [BACKEND] Alinhar Repositório de Ambientes e Motor de Ocupação com Janela Temporal de `releasedAt` (`#04` / `4.2` — Camada Leitura)
+### [x] T06 — [BACKEND] Alinhar Repositório de Ambientes e Motor de Ocupação com Janela Temporal de `releasedAt` (`#04` / `4.2` — Camada Leitura)
 - **Depende de:** T04
 - **CAs atendidos:** CA-05
 - **Arquivos permitidos:**

@@ -6,6 +6,7 @@ import {
   filterEvaluatedEnvironments,
   formatIncomingTransferNotice,
   formatOutgoingChangeNotice,
+  isImpedimentActiveAt,
   matchesOccupancySearch,
   resolveStatusPresentation,
   summarizeEvaluatedEnvironments,
@@ -173,5 +174,26 @@ describe('Submódulos do Motor de Ocupação (occupancy/*)', () => {
 
     const indefiniteImp = buildImpedimentFixture({ id: 'imp-inf', environmentId: 'env-725', severity: ImpedimentSeverity.UNUSABLE, reason: 'Interdição estrutural', startsAt: new Date('2026-11-16T08:00:00.000-03:00'), endsAt: null });
     expect(evaluateEnvironmentAllocationAvailability(buildUnifioBaseRoom('725', { impediments: [indefiniteImp] }), semParams)).toMatchObject({ available: false, reason: expect.stringContaining('RN07') });
+  });
+
+  it('isImpedimentActiveAt respeita janela [startsAt, endsAt], endsAt === null e releasedAt > ts (CA-05)', () => {
+    const t0 = new Date('2026-11-16T08:00:00.000-03:00');
+    const tRel = new Date('2026-11-16T19:30:00.000-03:00');
+    const tEnd = new Date('2026-11-18T22:50:00.000-03:00');
+
+    const openImp = { startsAt: t0, endsAt: null, releasedAt: null };
+    expect(isImpedimentActiveAt(openImp, new Date(t0.getTime() - 1))).toBe(false);
+    expect(isImpedimentActiveAt(openImp, t0)).toBe(true);
+    expect(isImpedimentActiveAt(openImp, new Date(tEnd.getTime() + 1))).toBe(true);
+
+    const boundedImp = { startsAt: t0, endsAt: tEnd, releasedAt: null };
+    expect(isImpedimentActiveAt(boundedImp, t0)).toBe(true);
+    expect(isImpedimentActiveAt(boundedImp, tEnd)).toBe(true);
+    expect(isImpedimentActiveAt(boundedImp, new Date(tEnd.getTime() + 1))).toBe(false);
+
+    const releasedImp = { startsAt: t0, endsAt: tEnd, releasedAt: tRel };
+    expect(isImpedimentActiveAt(releasedImp, new Date(tRel.getTime() - 1))).toBe(true);
+    expect(isImpedimentActiveAt(releasedImp, tRel)).toBe(false);
+    expect(isImpedimentActiveAt(releasedImp, tEnd)).toBe(false);
   });
 });

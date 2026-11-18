@@ -8,9 +8,6 @@ export const environmentOccupancyInclude = {
     },
   },
   impediments: {
-    where: {
-      releasedAt: null,
-    },
     include: {
       createdBy: {
         select: {
@@ -90,10 +87,25 @@ export type EnvironmentWithOccupancyRelations = Prisma.EnvironmentGetPayload<{
   include: typeof environmentOccupancyInclude;
 }>;
 
+/**
+ * Monta o `include` de ocupação garantindo simetria com `isImpedimentActiveAt`:
+ * quando `at` é informado, inclui impedimentos ainda não liberados naquele instante (`releasedAt > at`).
+ */
+export function buildOccupancyInclude(at?: Date) {
+  return {
+    ...environmentOccupancyInclude,
+    impediments: {
+      ...environmentOccupancyInclude.impediments,
+      where: at ? { OR: [{ releasedAt: null }, { releasedAt: { gt: at } }] } : { releasedAt: null },
+    },
+  } satisfies Prisma.EnvironmentInclude;
+}
+
 export class EnvironmentRepository {
   async findAllForOccupancy(filters?: {
     blockCode?: string;
     floorLevel?: number;
+    at?: Date;
   }): Promise<EnvironmentWithOccupancyRelations[]> {
     const where: Prisma.EnvironmentWhereInput = {};
 
@@ -106,22 +118,22 @@ export class EnvironmentRepository {
 
     return prisma.environment.findMany({
       where,
-      include: environmentOccupancyInclude,
+      include: buildOccupancyInclude(filters?.at),
       orderBy: [{ code: 'asc' }],
     });
   }
 
-  async findByIdForOccupancy(id: string): Promise<EnvironmentWithOccupancyRelations | null> {
+  async findByIdForOccupancy(id: string, at?: Date): Promise<EnvironmentWithOccupancyRelations | null> {
     return prisma.environment.findUnique({
       where: { id },
-      include: environmentOccupancyInclude,
+      include: buildOccupancyInclude(at),
     });
   }
 
-  async findByCodeForOccupancy(code: string): Promise<EnvironmentWithOccupancyRelations | null> {
+  async findByCodeForOccupancy(code: string, at?: Date): Promise<EnvironmentWithOccupancyRelations | null> {
     return prisma.environment.findUnique({
       where: { code },
-      include: environmentOccupancyInclude,
+      include: buildOccupancyInclude(at),
     });
   }
 }

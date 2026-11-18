@@ -12,12 +12,12 @@ import { formatIncomingTransferNotice, formatOutgoingChangeNotice } from './occu
 type ScheduleBase = EnvironmentWithOccupancyRelations['transferredChanges'][number]['schedule'];
 type EnvSummary = { code: string; name: string };
 type ChangeWindow = { isActive: boolean; startsAt: Date; endsAt: Date };
-type ImpedimentWindow = { releasedAt: Date | null; startsAt: Date; endsAt: Date | null };
+export type ImpedimentWindow = { releasedAt: Date | null; startsAt: Date; endsAt: Date | null };
 
 const isWindowActiveAt = (item: ChangeWindow, ts: Date): boolean =>
   item.isActive && item.startsAt <= ts && item.endsAt >= ts;
 
-const isImpedimentActiveAt = (imp: ImpedimentWindow, ts: Date): boolean =>
+export const isImpedimentActiveAt = (imp: ImpedimentWindow, ts: Date): boolean =>
   (imp.releasedAt === null || imp.releasedAt > ts) && imp.startsAt <= ts && (imp.endsAt === null || imp.endsAt >= ts);
 
 const isScheduleValidOnDay = (sched: ScheduleBase, ts: Date, dayOfWeek: number): boolean =>

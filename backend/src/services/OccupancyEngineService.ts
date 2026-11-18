@@ -34,6 +34,7 @@ export class OccupancyEngineService {
     const rawEnvironments = await environmentRepository.findAllForOccupancy({
       blockCode: filters?.blockCode,
       floorLevel: filters?.floorLevel,
+      at: spParts.originalTimestamp,
     });
 
     const evaluated = rawEnvironments.map((env) =>

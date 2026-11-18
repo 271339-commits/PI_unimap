@@ -6,6 +6,7 @@ export {
 } from './occupancyPresentation';
 
 export {
+  isImpedimentActiveAt,
   findActiveImpediment,
   findActiveIncomingRoomTransfer,
   findActiveOfficialScheduleWithoutChange,
