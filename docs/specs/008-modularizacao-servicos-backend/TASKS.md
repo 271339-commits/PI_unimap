@@ -157,7 +157,7 @@
 
 ---
 
-### [ ] T09 — [BACKEND] Criar `schedules/index.ts` e converter `ScheduleService.ts` em Facade enxuta (`<= 200` linhas) (`#08`)
+### [x] T09 — [BACKEND] Criar `schedules/index.ts` e converter `ScheduleService.ts` em Facade enxuta (`<= 200` linhas) (`#08`)
 - **Depende de:** T05, T07, T08
 - **CAs atendidos:** CA-01, CA-04, CA-06
 - **Arquivos permitidos:**
