@@ -235,6 +235,18 @@ export class ScheduleService {
       ? new Date(input.validUntil)
       : new Date('2026-12-31T23:59:59.999-03:00');
 
+    if (
+      Number.isNaN(validFrom.getTime()) ||
+      Number.isNaN(validUntil.getTime()) ||
+      validFrom >= validUntil
+    ) {
+      throw new AppError(
+        'Janela de vigência inválida: validFrom deve ser anterior a validUntil (RN01).',
+        400,
+        'INVALID_SCHEDULE_VALIDITY'
+      );
+    }
+
     const validation = await occupancyEngineService.validateEnvironmentAvailabilityForAllocation({
       environmentId: input.environmentId,
       dayOfWeek: input.dayOfWeek,
@@ -242,6 +254,7 @@ export class ScheduleService {
       endTime: input.endTime,
       startsAt: validFrom,
       endsAt: validUntil,
+      allocationMode: 'OFFICIAL_SCHEDULE',
     });
 
     if (!validation.available) {

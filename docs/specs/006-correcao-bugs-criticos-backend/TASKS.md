@@ -79,7 +79,7 @@
 
 ---
 
-### [ ] T05 — [BACKEND] Aplicar `allocationMode: 'OFFICIAL_SCHEDULE'` em `ScheduleService.createSchedule` (`#03` / `4.4` — Parte 2)
+### [x] T05 — [BACKEND] Aplicar `allocationMode: 'OFFICIAL_SCHEDULE'` em `ScheduleService.createSchedule` (`#03` / `4.4` — Parte 2)
 - **Depende de:** T04
 - **CAs atendidos:** CA-03
 - **Arquivos permitidos:**

@@ -122,30 +122,31 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
     expect(evaluated.status).toBe('BLOCKED');
   });
 
-  it('[Bug 4.4] impedimento pontual de 2 dias bloqueia cadastro de grade oficial semestral com 409 SCHEDULE_CONFLICT', async () => {
-    const regImp = await request(app)
-      .post('/api/v1/operations/register')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        originEnvironmentId: env713Id,
-        type: 'CANCELLATION',
-        reason: 'Diagnóstico Bug 4.4 - Manutenção de 2 dias na Sala 713',
-        startsAt: '2026-11-16T08:00:00.000-03:00',
-        endsAt: '2026-11-18T22:50:00.000-03:00',
-        applyOriginImpediment: true,
-        impedimentSeverity: 'BLOCKED',
-      });
+  it('[Bug 4.4] permite grade semestral sob manutenção pontual de 2 dias mantendo BLOCKED no período', async () => {
+    for (const range of [{ validFrom: '2026-12-31T00:00:00.000-03:00', validUntil: '2026-01-01T00:00:00.000-03:00' }, { validFrom: 'invalid-date' }]) {
+      const badRes = await request(app).post('/api/v1/schedules').set('Authorization', `Bearer ${adminToken}`)
+        .send({ lessonId: sampleLessonId, environmentId: env713Id, dayOfWeek: 4, startTime: '19:15', endTime: '20:55', ...range });
+      expect(badRes.status).toBe(400);
+      expect(badRes.body.error.code).toBe('INVALID_SCHEDULE_VALIDITY');
+    }
+    const regImp = await request(app).post('/api/v1/operations/register').set('Authorization', `Bearer ${adminToken}`).send({
+      originEnvironmentId: env713Id, type: 'CANCELLATION', reason: 'Bug 4.4 - Manutenção de 2 dias na Sala 713',
+      startsAt: '2026-11-16T08:00:00.000-03:00', endsAt: '2026-11-18T22:50:00.000-03:00',
+      applyOriginImpediment: true, impedimentSeverity: 'BLOCKED',
+    });
     expect(regImp.status).toBe(201);
     tracker.trackImpediment(regImp.body.impediment.id);
 
-    const schedRes = await request(app)
-      .post('/api/v1/schedules')
-      .set('Authorization', `Bearer ${adminToken}`)
+    const schedRes = await request(app).post('/api/v1/schedules').set('Authorization', `Bearer ${adminToken}`)
       .send({ lessonId: sampleLessonId, environmentId: env713Id, dayOfWeek: 4, startTime: '19:15', endTime: '20:55' });
+    expect(schedRes.status).toBe(201);
+    tracker.trackSchedule(schedRes.body.id);
 
-    expect(schedRes.status).toBe(409);
-    expect(schedRes.body.error.code).toBe('SCHEDULE_CONFLICT');
-    expect(schedRes.body.error.message).toContain('RN05');
+    for (const at of ['2026-11-16T19:30:00.000-03:00', '2026-11-18T19:30:00.000-03:00']) {
+      const occ = await request(app).get('/api/v1/environments/occupancy').query({ at, search: '713' });
+      expect(occ.status).toBe(200);
+      expect(occ.body.environments[0]).toMatchObject({ code: '713', status: 'BLOCKED' });
+    }
   });
 
   it('[Bug 4.5] inativação de bloco (Block.isActive = false) propaga INACTIVE na Sala 305 e restaura FREE ao reativar', async () => {
