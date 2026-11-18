@@ -75,7 +75,7 @@
 
 ---
 
-### [ ] T04 — [BACKEND] Extrair `operationRegistrationService.ts`, `operationLifecycleService.ts` e `operations/index.ts` (`#07`)
+### [x] T04 — [BACKEND] Extrair `operationRegistrationService.ts`, `operationLifecycleService.ts` e `operations/index.ts` (`#07`)
 - **Depende de:** T01, T02, T03
 - **CAs atendidos:** CA-01, CA-02, CA-06
 - **Arquivos permitidos:**
