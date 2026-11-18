@@ -13,13 +13,14 @@ import {
   extractApiErrorMessage,
   fetchActiveOperations,
   fetchEnvironmentsOccupancy,
-   fetchSchedulesAgenda,
+  fetchSchedulesAgenda,
   registerOperationalChange,
   releaseImpedimentRequest,
   revokeOperationRequest,
 } from '../services/api';
 import { ImpedimentSeverity, OperationalChangeType } from '../types/api';
 import { useAuth } from '../context/AuthContext';
+import { getSaoPauloDayOfWeek, WEEKDAY_OPTIONS_PT } from '../utils/timezone';
 
 interface OperationsAdminPageProps {
   preselectedEnvironmentId?: string;
@@ -48,11 +49,18 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
   >('BLOCKED');
   const [destinationEnvironmentId, setDestinationEnvironmentId] =
     useState<string>('');
+  const [selectedDayOfWeek, setSelectedDayOfWeek] = useState<number>(() =>
+    getSaoPauloDayOfWeek(simulatedAt)
+  );
   const [reason, setReason] = useState<string>('Manutenção no projetor');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedDayOfWeek(getSaoPauloDayOfWeek(simulatedAt));
+  }, [simulatedAt]);
 
   const { data: occupancyData } = useQuery({
     queryKey: ['occupancy', '', '', '', '', simulatedAt],
@@ -60,13 +68,14 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
   });
 
   const { data: agendaData } = useQuery({
-    queryKey: ['agenda', 1, '', '', '', simulatedAt],
-    queryFn: () => fetchSchedulesAgenda({ dayOfWeek: 1, at: simulatedAt }),
+    queryKey: ['agenda', selectedDayOfWeek, '', '', '', simulatedAt],
+    queryFn: () =>
+      fetchSchedulesAgenda({ dayOfWeek: selectedDayOfWeek, at: simulatedAt }),
   });
 
   const { data: activeOps } = useQuery({
-    queryKey: ['active-operations'],
-    queryFn: () => fetchActiveOperations(),
+    queryKey: ['active-operations', simulatedAt],
+    queryFn: () => fetchActiveOperations({ at: simulatedAt }),
     enabled: isAdmin,
   });
 
@@ -160,6 +169,8 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
             ? destinationEnvironmentId
             : undefined,
         reason,
+        dayOfWeek: selectedDayOfWeek,
+        referenceAt: simulatedAt,
         applyOriginImpediment: impedimentMode !== 'NONE',
         impedimentSeverity:
           impedimentMode !== 'NONE' ? impedimentMode : undefined,
@@ -186,7 +197,7 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      await releaseImpedimentRequest(id, revert);
+      await releaseImpedimentRequest(id, revert, simulatedAt);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['occupancy'] }),
         queryClient.invalidateQueries({ queryKey: ['agenda'] }),
@@ -203,7 +214,7 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      await revokeOperationRequest(id);
+      await revokeOperationRequest(id, simulatedAt);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['occupancy'] }),
         queryClient.invalidateQueries({ queryKey: ['agenda'] }),
@@ -297,12 +308,38 @@ export const OperationsAdminPage: React.FC<OperationsAdminPageProps> = ({
 
           {/* 2. Escopo da Aula Afetada */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="schedule-scope-select"
-              className="block text-sm font-bold text-slate-800"
-            >
-              2. Programação Afetada na Sala de Origem
-            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <label
+                htmlFor="schedule-scope-select"
+                className="block text-sm font-bold text-slate-800"
+              >
+                2. Programação Afetada na Sala de Origem
+              </label>
+              <div className="flex items-center gap-2 shrink-0">
+                <label
+                  htmlFor="operation-day-select"
+                  className="text-xs font-semibold text-slate-600 whitespace-nowrap"
+                >
+                  Dia (BRT):
+                </label>
+                <select
+                  id="operation-day-select"
+                  name="dayOfWeek"
+                  value={selectedDayOfWeek}
+                  onChange={(e) => {
+                    setSelectedDayOfWeek(Number(e.target.value));
+                    setSelectedScheduleId('');
+                  }}
+                  className="flex-1 sm:flex-initial min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 bg-white focus:border-blue-600 focus:outline-none"
+                >
+                  {WEEKDAY_OPTIONS_PT.map((day) => (
+                    <option key={day.value} value={day.value}>
+                      {day.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <select
               id="schedule-scope-select"
               name="scheduleId"

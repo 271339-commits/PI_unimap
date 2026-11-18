@@ -54,7 +54,7 @@
 
 ---
 
-### [ ] T03 — [FRONTEND] Usar `dayOfWeek` Dinâmico (`America/Sao_Paulo`) e `simulatedAt` em `OperationsAdminPage.tsx` (`#05` / `4.1`, `4.2`)
+### [x] T03 — [FRONTEND] Usar `dayOfWeek` Dinâmico (`America/Sao_Paulo`) e `simulatedAt` em `OperationsAdminPage.tsx` (`#05` / `4.1`, `4.2`)
 - **Depende de:** T01, T02
 - **CAs atendidos:** CA-01, CA-02
 - **Arquivos permitidos:**
