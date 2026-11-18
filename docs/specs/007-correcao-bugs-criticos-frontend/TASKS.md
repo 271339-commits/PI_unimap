@@ -139,7 +139,7 @@
 
 ---
 
-### [ ] T07 — [FRONTEND] Renderizar e Focar Novas Salas do CRUD em `MapBlocksLayer`, `CampusMap2D` e `useMapPanZoom` (`#06` / `4.3` — Parte 3)
+### [x] T07 — [FRONTEND] Renderizar e Focar Novas Salas do CRUD em `MapBlocksLayer`, `CampusMap2D` e `useMapPanZoom` (`#06` / `4.3` — Parte 3)
 - **Depende de:** T06
 - **CAs atendidos:** CA-04, CA-05
 - **Arquivos permitidos:**

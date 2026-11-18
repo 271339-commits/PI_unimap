@@ -28,6 +28,7 @@ export function useMapPanZoom({
 }: UseMapPanZoomParams) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<SVGGElement | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
 
   const transformRef = useRef({
     scale: MAP_CAMERA_CONFIG.defaultScale.desktop as number,
@@ -68,10 +69,21 @@ export function useMapPanZoom({
     applyTransform(true);
   }, [applyTransform]);
 
+  const resolveNode = useCallback(
+    (codeOrId: string): SpatialLandmarkInfo | undefined =>
+      nodeByCode.get(codeOrId) ??
+      spatialNodes.find((n) => n.id === codeOrId),
+    [nodeByCode, spatialNodes]
+  );
+
   const focusNode = useCallback(
     (codeOrId: string) => {
-      const node = nodeByCode.get(codeOrId);
-      if (!node) return;
+      const node = resolveNode(codeOrId);
+      if (!node) {
+        pendingFocusRef.current = codeOrId;
+        return;
+      }
+      pendingFocusRef.current = null;
       const screenW = window.innerWidth;
       const screenH = window.innerHeight;
       const isMobile = screenW < MAP_CAMERA_CONFIG.mobileBreakpoint;
@@ -86,7 +98,7 @@ export function useMapPanZoom({
         screenH / 2 - node.targetY * scale - verticalOffset;
       applyTransform(true);
     },
-    [nodeByCode, applyTransform]
+    [resolveNode, applyTransform]
   );
 
   const zoomByFactor = useCallback(
@@ -123,8 +135,9 @@ export function useMapPanZoom({
 
   const traceRouteToNode = useCallback(
     (codeOrId: string) => {
-      const node = nodeByCode.get(codeOrId);
+      const node = resolveNode(codeOrId);
       if (!node) return;
+      pendingFocusRef.current = null;
       const screenW = window.innerWidth;
       const screenH = window.innerHeight;
       const scale =
@@ -138,14 +151,17 @@ export function useMapPanZoom({
       transformRef.current.translateY = screenH / 2 - midY * scale;
       applyTransform(true);
     },
-    [nodeByCode, applyTransform]
+    [resolveNode, applyTransform]
   );
 
   useImperativeHandle(
     ref,
     () => ({
       focusNode,
-      recenterCampus,
+      recenterCampus: () => {
+        pendingFocusRef.current = null;
+        recenterCampus();
+      },
       zoomIn: () => zoomByFactor(MAP_CAMERA_CONFIG.zoomInFactor),
       zoomOut: () => zoomByFactor(MAP_CAMERA_CONFIG.zoomOutFactor),
       traceRouteToNode,
@@ -162,6 +178,7 @@ export function useMapPanZoom({
   }, [recenterCampus]);
 
   useEffect(() => {
+    if (pendingFocusRef.current) return;
     if (activeFilter.startsWith('Bloco ')) {
       const firstInBlock = spatialNodes.find(
         (n) => n.blockFilterKey === activeFilter
@@ -186,6 +203,14 @@ export function useMapPanZoom({
   }, [activeFilter, spatialNodes, applyTransform, recenterCampus]);
 
   useEffect(() => {
+    const pendingCodeOrId = pendingFocusRef.current;
+    if (!pendingCodeOrId) return;
+    if (resolveNode(pendingCodeOrId)) {
+      focusNode(pendingCodeOrId);
+    }
+  }, [spatialNodes, resolveNode, focusNode]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -194,6 +219,7 @@ export function useMapPanZoom({
 
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
+      pendingFocusRef.current = null;
       transformRef.current.isDragging = true;
       transformRef.current.dragMoved = false;
       transformRef.current.startX = e.clientX - transformRef.current.translateX;
@@ -234,6 +260,7 @@ export function useMapPanZoom({
     const onTouchStart = (e: TouchEvent) => {
       setHoveredInfo(null);
       if (e.touches.length === 1) {
+        pendingFocusRef.current = null;
         transformRef.current.isDragging = true;
         transformRef.current.dragMoved = false;
         transformRef.current.startX =
@@ -242,6 +269,7 @@ export function useMapPanZoom({
           e.touches[0].clientY - transformRef.current.translateY;
         viewportRef.current?.classList.remove('smooth-transition');
       } else if (e.touches.length === 2) {
+        pendingFocusRef.current = null;
         transformRef.current.isDragging = false;
         transformRef.current.initialPinchDistance = getDistance(
           e.touches[0],

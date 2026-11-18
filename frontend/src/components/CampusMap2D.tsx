@@ -13,11 +13,7 @@ import { MapBaseTerrainLayer } from './map/MapBaseTerrainLayer';
 import { MapBlocksLayer } from './map/MapBlocksLayer';
 import { MapHoverTooltip } from './map/MapHoverTooltip';
 
-export {
-  buildSpatialNodes,
-  RAW_SPATIAL_DEFINITIONS,
-  toWorldCoords,
-};
+export { buildSpatialNodes, RAW_SPATIAL_DEFINITIONS, toWorldCoords };
 export type { CampusMap2DHandle, SpatialLandmarkInfo };
 
 interface CampusMap2DProps {
@@ -120,7 +116,9 @@ export const CampusMap2D = React.forwardRef<
     }, []);
 
     const routeTargetNode = activeRouteTargetCode
-      ? nodeByCode.get(activeRouteTargetCode) ?? null
+      ? nodeByCode.get(activeRouteTargetCode) ??
+        spatialNodes.find((n) => n.id === activeRouteTargetCode) ??
+        null
       : null;
 
     const routePathD = useMemo(() => {
