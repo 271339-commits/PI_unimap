@@ -139,7 +139,7 @@
 
 ---
 
-### [ ] T08 — [BACKEND] Extrair `scheduleAgendaPresentation.ts`, `scheduleAgendaService.ts` e `scheduleManagementService.ts` (`#08`)
+### [x] T08 — [BACKEND] Extrair `scheduleAgendaPresentation.ts`, `scheduleAgendaService.ts` e `scheduleManagementService.ts` (`#08`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-01, CA-04, CA-06
 - **Arquivos permitidos:**
