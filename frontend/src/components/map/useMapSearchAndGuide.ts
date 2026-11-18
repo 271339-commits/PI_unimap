@@ -24,16 +24,7 @@ export interface StudentSmartGuideInfo {
   originRoomCode: string | null;
 }
 
-export function getTodayDateStringSP(): string {
-  const now = new Date();
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return fmt.format(now);
-}
+export { getTodayDateStringSP } from '../../utils/timezone';
 
 interface UseMapSearchAndGuideParams {
   simulatedAt: string | undefined;
@@ -160,7 +151,11 @@ export function useMapSearchAndGuide({
 
   const selectedNode: SpatialLandmarkInfo | null = useMemo(() => {
     if (!selectedRoomCode) return null;
-    return spatialNodes.find((n) => n.code === selectedRoomCode) ?? null;
+    return (
+      spatialNodes.find(
+        (n) => n.code === selectedRoomCode || n.id === selectedRoomCode
+      ) ?? null
+    );
   }, [spatialNodes, selectedRoomCode]);
 
   return {

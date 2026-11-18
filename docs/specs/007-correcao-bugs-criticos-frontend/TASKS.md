@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [FRONTEND] Criar Utilitário de Fuso `America/Sao_Paulo` em `utils/timezone.ts` e Reaproveitar em `useMapSearchAndGuide.ts` (`#05` / `4.1`, `4.2`)
+### [x] T01 — [FRONTEND] Criar Utilitário de Fuso `America/Sao_Paulo` em `utils/timezone.ts` e Reaproveitar em `useMapSearchAndGuide.ts` (`#05` / `4.1`, `4.2`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01, CA-02
 - **Arquivos permitidos:**
