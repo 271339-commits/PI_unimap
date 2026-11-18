@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [FRONTEND] Migrar `h-screen` para `h-[100dvh]` e Blindar `useMapPanZoom` Contra Teclado Virtual (`#13` / `2.1`, `2.4`)
+### [x] T01 — [FRONTEND] Migrar `h-screen` para `h-[100dvh]` e Blindar `useMapPanZoom` Contra Teclado Virtual (`#13` / `2.1`, `2.4`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01, CA-02, CA-07
 - **Arquivos permitidos:**

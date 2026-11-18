@@ -20,6 +20,7 @@ import {
   computeRouteTransform,
   computeZoomAtPointTransform,
   createInitialMapTransformState,
+  shouldRecenterOnViewportResize,
   type CameraViewportTransform,
   type HoveredRoomInfo,
   type MapTransformState,
@@ -47,6 +48,7 @@ export function useMapPanZoom({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<SVGGElement | null>(null);
   const pendingFocusRef = useRef<string | null>(null);
+  const lastViewportWidthRef = useRef<number | null>(null);
   const transformRef = useRef<MapTransformState>(createInitialMapTransformState());
 
   const applyTransform = useCallback((smooth = false) => {
@@ -142,8 +144,14 @@ export function useMapPanZoom({
   );
 
   useEffect(() => {
+    lastViewportWidthRef.current = window.innerWidth;
     recenterCampus();
-    const handleResize = () => recenterCampus();
+    const handleResize = () => {
+      const nextWidth = window.innerWidth;
+      if (!shouldRecenterOnViewportResize(lastViewportWidthRef.current ?? nextWidth, nextWidth)) return;
+      lastViewportWidthRef.current = nextWidth;
+      recenterCampus();
+    };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [recenterCampus]);

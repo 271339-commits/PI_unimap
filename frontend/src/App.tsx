@@ -40,13 +40,13 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#070b14] text-slate-100">
+    <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#070b14] text-slate-100">
       {/* Notificação Flutuante em Tempo Real via WebSocket (Socket.IO) */}
       {lastRealtimeNotice && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 inset-x-0 mx-auto max-w-md z-50 bg-sky-500 text-slate-950 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center shadow-2xl border border-sky-300 pointer-events-none"
+          className="fixed bottom-20 md:bottom-4 inset-x-3 sm:inset-x-0 mx-auto max-w-md z-50 bg-sky-500 text-slate-950 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center shadow-2xl border border-sky-300 pointer-events-none"
         >
           ⚡ Atualização em Tempo Real (Socket.IO): {lastRealtimeNotice}
         </div>

@@ -92,8 +92,8 @@ export const MapPage: React.FC<MapPageProps> = ({
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden text-slate-100 bg-[#070b14]">
-      {/* 1. MAPA VETORIAL DO CAMPUS UNIFIO (100vw, 100vh) */}
+    <div className="relative w-screen h-[100dvh] overflow-hidden text-slate-100 bg-[#070b14]">
+      {/* 1. MAPA VETORIAL DO CAMPUS UNIFIO (100vw, 100dvh) */}
       <CampusMap2D
         ref={mapRef}
         environments={allEvaluatedEnvironments}

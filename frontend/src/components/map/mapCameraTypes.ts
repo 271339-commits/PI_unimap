@@ -143,6 +143,17 @@ export function computeZoomAtPointTransform({
   };
 }
 
+export const VIEWPORT_WIDTH_RESIZE_THRESHOLD = 48;
+
+/** Determines if horizontal viewport change warrants recentering the campus camera. */
+export function shouldRecenterOnViewportResize(
+  previousWidth: number,
+  nextWidth: number,
+  threshold: number = VIEWPORT_WIDTH_RESIZE_THRESHOLD
+): boolean {
+  return Math.abs(nextWidth - previousWidth) >= threshold;
+}
+
 /** Computes the camera transform framing the midpoint between entrance and node. */
 export function computeRouteTransform(
   node: Pick<SpatialLandmarkInfo, 'targetX' | 'targetY'>,
