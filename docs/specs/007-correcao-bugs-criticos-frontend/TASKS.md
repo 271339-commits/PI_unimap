@@ -95,7 +95,7 @@
 
 ---
 
-### [ ] T05 — [FRONTEND] Criar Âncoras de Blocos (`blockAnchors.ts`) e Posicionamento Dinâmico Sem Colisão (`dynamicSpatialPlacement.ts`) (`#06` / `4.3` — Parte 1)
+### [x] T05 — [FRONTEND] Criar Âncoras de Blocos (`blockAnchors.ts`) e Posicionamento Dinâmico Sem Colisão (`dynamicSpatialPlacement.ts`) (`#06` / `4.3` — Parte 1)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-04, CA-05
 - **Arquivos permitidos:**

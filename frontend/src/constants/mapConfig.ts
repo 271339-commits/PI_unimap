@@ -1,3 +1,5 @@
+import { CAMPUS_BLOCK_ANCHORS } from './spatial/blockAnchors';
+
 export {
   RAW_SPATIAL_DEFINITIONS,
   buildSpatialNodes,
@@ -164,6 +166,8 @@ export interface SvgBlockLabelConfig {
 
 export interface CampusBlockSvgConfig {
   id: string;
+  blockCode: string | null;
+  blockFilterKey: string;
   transform: string;
   rect: SvgBlockRectConfig;
   corridorLine?: SvgCorridorLineConfig;
@@ -175,9 +179,28 @@ export interface CampusBlockSvgConfig {
   };
 }
 
+const BLOCK_ANCHOR_BY_ID = new Map(
+  CAMPUS_BLOCK_ANCHORS.map((anchor) => [anchor.id, anchor])
+);
+
+function getBlockAnchorMeta(id: string): {
+  blockCode: string | null;
+  blockFilterKey: string;
+} {
+  const anchor = BLOCK_ANCHOR_BY_ID.get(id);
+  if (!anchor) {
+    throw new Error(`Âncora não encontrada para o bloco ${id}`);
+  }
+  return {
+    blockCode: anchor.blockCode,
+    blockFilterKey: anchor.blockFilterKey,
+  };
+}
+
 export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   {
     id: 'group-bloco-1',
+    ...getBlockAnchorMeta('group-bloco-1'),
     transform: 'translate(1435, 625) rotate(-32)',
     rect: {
       x: -138,
@@ -202,6 +225,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-2',
+    ...getBlockAnchorMeta('group-bloco-2'),
     transform: 'translate(1240, 455) rotate(12)',
     rect: {
       x: -68,
@@ -226,6 +250,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-3',
+    ...getBlockAnchorMeta('group-bloco-3'),
     transform: 'translate(1005, 515) rotate(-35)',
     annex: {
       rect: {
@@ -263,6 +288,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-4',
+    ...getBlockAnchorMeta('group-bloco-4'),
     transform: 'translate(860, 725) rotate(11)',
     rect: {
       x: -128,
@@ -286,6 +312,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-5',
+    ...getBlockAnchorMeta('group-bloco-5'),
     transform: 'translate(895, 985) rotate(-33)',
     rect: {
       x: -128,
@@ -309,6 +336,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-giovanelli',
+    ...getBlockAnchorMeta('group-giovanelli'),
     transform: 'translate(650, 995) rotate(-20)',
     rect: {
       x: -58,
@@ -331,6 +359,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-6',
+    ...getBlockAnchorMeta('group-bloco-6'),
     transform: 'translate(465, 1245) rotate(-35)',
     rect: {
       x: -138,
@@ -354,6 +383,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-lasp',
+    ...getBlockAnchorMeta('group-lasp'),
     transform: 'translate(830, 265)',
     rect: {
       x: -75,
@@ -376,6 +406,7 @@ export const CAMPUS_BLOCKS_CONFIG: CampusBlockSvgConfig[] = [
   },
   {
     id: 'group-bloco-7',
+    ...getBlockAnchorMeta('group-bloco-7'),
     transform: 'translate(1275, 125) rotate(10)',
     rect: {
       x: -195,
