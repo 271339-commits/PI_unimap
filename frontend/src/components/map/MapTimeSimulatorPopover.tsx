@@ -54,9 +54,13 @@ export const MapTimeSimulatorPopover: React.FC<
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-white text-[11px] font-bold"
+          aria-label="Fechar simulador de turnos"
+          className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 text-xs font-bold transition"
         >
-          Fechar ✕
+          <span>Fechar</span>
+          <span aria-hidden="true" className="ml-1">
+            ✕
+          </span>
         </button>
       </div>
 
@@ -64,7 +68,7 @@ export const MapTimeSimulatorPopover: React.FC<
         <button
           type="button"
           onClick={onResetToRealtime}
-          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold transition ${
+          className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg font-bold transition ${
             !simulatedAt
               ? 'bg-emerald-500 text-slate-950'
               : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -79,9 +83,7 @@ export const MapTimeSimulatorPopover: React.FC<
             key={preset.time}
             type="button"
             onClick={() => onApplyPresetTime(preset.time)}
-            className={`${
-              preset.hasPlayIcon ? 'inline-flex items-center gap-1 ' : ''
-            }px-2.5 py-1.5 rounded-lg font-bold transition ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg font-bold transition ${
               simulatedAt && simTime === preset.time
                 ? 'bg-sky-500 text-slate-950'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -102,7 +104,7 @@ export const MapTimeSimulatorPopover: React.FC<
           type="date"
           value={simDate}
           onChange={(e) => onChangeSimDate(e.target.value)}
-          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200"
+          className="min-h-[44px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200"
         />
 
         <label htmlFor={simTimeId} className="sr-only">
@@ -113,7 +115,7 @@ export const MapTimeSimulatorPopover: React.FC<
           type="time"
           value={simTime}
           onChange={(e) => onChangeSimTime(e.target.value)}
-          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200"
+          className="min-h-[44px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200"
         />
       </div>
     </div>

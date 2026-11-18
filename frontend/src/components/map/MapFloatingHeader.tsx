@@ -40,12 +40,8 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
 
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const [showSimPopover, setShowSimPopover] = useState(false);
-  const [simDate, setSimDate] = useState(
-    () => resolveSimulatorFieldsSP(simulatedAt)?.simDate ?? getTodayDateStringSP()
-  );
-  const [simTime, setSimTime] = useState(
-    () => resolveSimulatorFieldsSP(simulatedAt)?.simTime ?? '19:30'
-  );
+  const [simDate, setSimDate] = useState(() => resolveSimulatorFieldsSP(simulatedAt)?.simDate ?? getTodayDateStringSP());
+  const [simTime, setSimTime] = useState(() => resolveSimulatorFieldsSP(simulatedAt)?.simTime ?? '19:30');
 
   useEffect(() => {
     const resolved = resolveSimulatorFieldsSP(simulatedAt);
@@ -73,18 +69,21 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
   return (
     <header
       ref={headerRef}
-      className="fixed top-3.5 inset-x-0 mx-auto max-w-3xl w-[calc(100%-1.5rem)] z-40 pointer-events-none"
+      className="fixed top-2.5 sm:top-3.5 inset-x-0 mx-auto max-w-3xl w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] z-40 pointer-events-none"
     >
       <div className="pointer-events-auto bg-slate-900/90 backdrop-blur-xl border border-slate-700/75 shadow-2xl rounded-2xl p-2.5 transition-all duration-300">
-        <search className="relative flex items-center gap-2">
+        <search className="relative flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onResetAndRecenter}
             title="Centralizar Mapa UNIFIO"
-            className="hidden sm:flex items-center gap-1.5 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 px-3 py-2.5 rounded-xl text-xs font-extrabold tracking-wide shrink-0 transition"
+            aria-label="Centralizar Mapa UNIFIO"
+            className="flex items-center justify-center gap-1.5 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold tracking-wide shrink-0 transition"
           >
-            <span>📍 UNIFIO</span>
+            <span aria-hidden="true">📍</span>
+            <span className="hidden sm:inline"> UNIFIO</span>
             <span
+              aria-hidden="true"
               title={socketConnected ? 'Sincronizado em Tempo Real (Socket.IO)' : 'Modo Local'}
               className={`w-2 h-2 rounded-full ${
                 socketConnected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
@@ -92,7 +91,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
             />
           </button>
 
-          <div className="relative flex-1 flex items-center">
+          <div className="relative flex-1 min-w-0 flex items-center">
             <label htmlFor={searchInputId} className="sr-only">
               Buscar sala, bloco, professor, disciplina ou turma
             </label>
@@ -115,7 +114,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
                 setIsSearchDropdownOpen(true);
               }}
               placeholder="Buscar sala (102, 208, 210, 709...), professor, aula ou turma..."
-              className="w-full bg-slate-950/80 text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium pl-10 pr-9 py-2.5 rounded-xl border border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-sky-500/80 focus:border-sky-500 transition-all"
+              className="w-full min-h-[44px] bg-slate-950/80 text-slate-100 placeholder-slate-400 text-xs sm:text-sm font-medium pl-10 pr-11 py-2.5 rounded-xl border border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-sky-500/80 focus:border-sky-500 transition-all"
             />
 
             {searchTerm && (
@@ -126,7 +125,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
                   setIsSearchDropdownOpen(false);
                 }}
                 aria-label="Limpar busca"
-                className="absolute right-3 text-slate-400 hover:text-white p-1"
+                className="absolute right-0.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

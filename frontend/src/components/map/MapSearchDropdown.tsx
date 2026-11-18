@@ -15,7 +15,7 @@ export const MapSearchDropdown: React.FC<MapSearchDropdownProps> = ({
   return (
     <div
       id="search-results-dropdown"
-      className="mt-2 pt-2 border-t border-slate-800 max-h-72 overflow-y-auto custom-scroll space-y-1"
+      className="mt-2 pt-2 border-t border-slate-800 max-h-[40dvh] sm:max-h-72 overflow-y-auto custom-scroll space-y-1"
     >
       {results.length === 0 ? (
         <div className="p-3 text-xs text-slate-400 text-center">
@@ -32,9 +32,9 @@ export const MapSearchDropdown: React.FC<MapSearchDropdownProps> = ({
               key={node.code}
               type="button"
               onClick={() => onSelectResult(node.code)}
-              className="w-full text-left p-2.5 rounded-xl hover:bg-slate-800/90 cursor-pointer flex items-center justify-between transition"
+              className="w-full min-h-[44px] text-left p-2.5 rounded-xl hover:bg-slate-800/90 cursor-pointer flex items-center justify-between gap-2 transition"
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <span
                   style={{ backgroundColor: node.hexColor }}
                   className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"

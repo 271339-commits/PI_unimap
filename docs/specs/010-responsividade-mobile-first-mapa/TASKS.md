@@ -73,7 +73,7 @@
 
 ---
 
-### [ ] T04 — [FRONTEND] Adequar Alvos `>= 44x44px` no Cabeçalho, Filtros, Simulador e Expor Abas Mobile no `AppOverlayDialog` (`#15` / `2.6`)
+### [x] T04 — [FRONTEND] Adequar Alvos `>= 44x44px` no Cabeçalho, Filtros, Simulador e Expor Abas Mobile no `AppOverlayDialog` (`#15` / `2.6`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-01, CA-06, CA-07
 - **Arquivos permitidos:**
