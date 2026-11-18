@@ -171,7 +171,7 @@
 
 ---
 
-### [ ] T09 — [FRONTEND] Decompor `App.tsx` e Remover `getDefaultInitialTimestamp()` (`<= 200` Linhas) (`#11`, `#12`)
+### [x] T09 — [FRONTEND] Decompor `App.tsx` e Remover `getDefaultInitialTimestamp()` (`<= 200` Linhas) (`#11`, `#12`)
 - **Depende de:** T06, T08
 - **CAs atendidos:** CA-03, CA-05, CA-06
 - **Arquivos permitidos:**
