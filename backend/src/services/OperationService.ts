@@ -7,7 +7,7 @@ import { prisma } from '../config/prisma';
 import { auditRepository } from '../repositories/audit.repository';
 import { scheduleRepository } from '../repositories/schedule.repository';
 import { AppError } from '../utils/errors';
-import { extractSaoPauloParts } from '../utils/timezone';
+import { extractSaoPauloParts, resolveSaoPauloReferenceDate } from '../utils/timezone';
 import { emitOccupancyUpdated } from '../websocket/socket';
 import { occupancyEngineService } from './OccupancyEngineService';
 
@@ -19,6 +19,8 @@ export interface RegisterOperationInput {
   reason: string;
   startsAt?: string;
   endsAt?: string;
+  dayOfWeek?: number;
+  referenceAt?: string;
   applyOriginImpediment?: boolean;
   impedimentSeverity?: ImpedimentSeverity;
 }
@@ -36,11 +38,13 @@ export class OperationService {
       throw new AppError('O motivo da alteração operacional é obrigatório.', 400, 'INVALID_REASON');
     }
 
-    const now = new Date();
-    const startsAt = input.startsAt ? new Date(input.startsAt) : new Date(now.getTime() - 60 * 1000);
+    const refDate = resolveSaoPauloReferenceDate(input.referenceAt);
+    const startsAt = input.startsAt
+      ? new Date(input.startsAt)
+      : new Date(refDate.getTime() - 60 * 1000);
     const endsAt = input.endsAt
       ? new Date(input.endsAt)
-      : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      : new Date(refDate.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || startsAt >= endsAt) {
       throw new AppError(
@@ -50,27 +54,19 @@ export class OperationService {
       );
     }
 
-    // Localiza a programação afetada (scheduleId direto ou aulas ativas da sala de origem)
+    // Localiza a programação afetada (scheduleId direto ou aulas ativas da sala no dia alvo)
     let targetScheduleIds: string[] = [];
     if (input.scheduleId) {
       targetScheduleIds = [input.scheduleId];
     } else if (input.originEnvironmentId) {
-      const spNow = extractSaoPauloParts(startsAt);
+      const targetDayOfWeek =
+        input.dayOfWeek ?? extractSaoPauloParts(input.startsAt ? startsAt : refDate).dayOfWeek;
       const daySchedules = await scheduleRepository.findSchedulesForAgenda({
         environmentId: input.originEnvironmentId,
-        dayOfWeek: spNow.dayOfWeek,
+        dayOfWeek: targetDayOfWeek,
         activeOnly: true,
       });
-
-      if (daySchedules.length > 0) {
-        targetScheduleIds = daySchedules.map((s) => s.id);
-      } else {
-        const allEnvSchedules = await scheduleRepository.findSchedulesForAgenda({
-          environmentId: input.originEnvironmentId,
-          activeOnly: true,
-        });
-        targetScheduleIds = allEnvSchedules.map((s) => s.id);
-      }
+      targetScheduleIds = daySchedules.map((s) => s.id);
     }
 
     if (targetScheduleIds.length === 0 && !input.applyOriginImpediment) {
@@ -133,6 +129,7 @@ export class OperationService {
           startsAt,
           endsAt,
           ignoreScheduleId: sched.id,
+          referenceAt: refDate,
         });
 
         if (!validation.available || !validation.environment) {
@@ -151,7 +148,7 @@ export class OperationService {
       }
     }
 
-    const spFormatted = extractSaoPauloParts(now);
+    const spFormatted = extractSaoPauloParts(refDate);
 
     // Transação atômica no banco de dados
     const result = await prisma.$transaction(async (tx) => {
@@ -286,7 +283,7 @@ export class OperationService {
           ? `Transferência registrada: Sala ${originEnvironment.code} -> Sala ${destinationEnvironment.code}`
           : `Operação registrada na Sala ${originEnvironment.code}`,
       trigger: 'MANUAL_ADMIN',
-      occurredAt: new Date().toISOString(),
+      occurredAt: refDate.toISOString(),
       details: {
         originRoom: originEnvironment.code,
         destinationRoom: destinationEnvironment?.code ?? null,
@@ -303,8 +300,10 @@ export class OperationService {
   async releaseImpediment(
     impedimentId: string,
     adminUserId: string,
-    revertAssociatedTransfers = false
+    revertAssociatedTransfers = false,
+    referenceAt?: Date | string
   ) {
+    const refDate = resolveSaoPauloReferenceDate(referenceAt);
     const impediment = await prisma.impediment.findUnique({
       where: { id: impedimentId },
       include: { environment: true },
@@ -318,14 +317,13 @@ export class OperationService {
       throw new AppError('Este impedimento já foi liberado anteriormente.', 400, 'ALREADY_RELEASED');
     }
 
-    const now = new Date();
-    const spNow = extractSaoPauloParts(now);
+    const spNow = extractSaoPauloParts(refDate);
 
     const updated = await prisma.$transaction(async (tx) => {
       const released = await tx.impediment.update({
         where: { id: impedimentId },
         data: {
-          releasedAt: now,
+          releasedAt: refDate,
           releasedByUserId: adminUserId,
         },
         include: {
@@ -343,7 +341,7 @@ export class OperationService {
           where: {
             scheduleId: { in: schedulesOfRoom.map((s) => s.id) },
             isActive: true,
-            endsAt: { gte: now },
+            endsAt: { gte: refDate },
           },
           data: {
             isActive: false,
@@ -374,7 +372,7 @@ export class OperationService {
     emitOccupancyUpdated({
       reason: `Sala ${updated.environment.code} liberada de impedimento`,
       trigger: 'MANUAL_ADMIN',
-      occurredAt: now.toISOString(),
+      occurredAt: refDate.toISOString(),
       details: {
         environmentCode: updated.environment.code,
       },
@@ -386,7 +384,12 @@ export class OperationService {
   /**
    * Encerra/revoga logicamente uma alteração operacional ativa (RN09).
    */
-  async revokeOperationalChange(changeId: string, adminUserId: string) {
+  async revokeOperationalChange(
+    changeId: string,
+    adminUserId: string,
+    referenceAt?: Date | string
+  ) {
+    const refDate = resolveSaoPauloReferenceDate(referenceAt);
     const change = await prisma.operationalChange.findUnique({
       where: { id: changeId },
       include: {
@@ -409,8 +412,7 @@ export class OperationService {
       throw new AppError('Alteração operacional não encontrada.', 404, 'CHANGE_NOT_FOUND');
     }
 
-    const now = new Date();
-    const spNow = extractSaoPauloParts(now);
+    const spNow = extractSaoPauloParts(refDate);
 
     const updated = await prisma.$transaction(async (tx) => {
       const revoked = await tx.operationalChange.update({
@@ -440,7 +442,7 @@ export class OperationService {
     emitOccupancyUpdated({
       reason: `Alteração operacional revogada na Sala ${change.schedule.environment.code}`,
       trigger: 'MANUAL_ADMIN',
-      occurredAt: now.toISOString(),
+      occurredAt: refDate.toISOString(),
     });
 
     return updated;
@@ -449,14 +451,16 @@ export class OperationService {
   /**
    * Lista impedimentos ativos e alterações operacionais ativas para gerenciamento administrativo.
    */
-  async listActiveOperationsAndImpediments() {
-    const now = new Date();
+  async listActiveOperationsAndImpediments(referenceAt?: Date | string) {
+    const refDate = resolveSaoPauloReferenceDate(referenceAt);
 
     const [activeImpediments, activeChanges] = await Promise.all([
       prisma.impediment.findMany({
         where: {
-          releasedAt: null,
-          OR: [{ endsAt: null }, { endsAt: { gte: now } }],
+          AND: [
+            { OR: [{ releasedAt: null }, { releasedAt: { gt: refDate } }] },
+            { OR: [{ endsAt: null }, { endsAt: { gte: refDate } }] },
+          ],
         },
         include: {
           environment: {
@@ -473,7 +477,7 @@ export class OperationService {
       prisma.operationalChange.findMany({
         where: {
           isActive: true,
-          endsAt: { gte: now },
+          endsAt: { gte: refDate },
         },
         include: {
           destinationEnvironment: true,

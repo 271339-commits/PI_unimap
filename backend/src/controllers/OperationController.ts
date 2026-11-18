@@ -11,8 +11,19 @@ const registerOperationSchema = z.object({
   reason: z.string().min(2, 'Informe o motivo da alteração'),
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
+  dayOfWeek: z.number().int().min(0).max(6).optional(),
+  referenceAt: z.string().optional(),
   applyOriginImpediment: z.boolean().optional(),
   impedimentSeverity: z.nativeEnum(ImpedimentSeverity).optional(),
+});
+
+const releaseImpedimentSchema = z.object({
+  revertAssociatedTransfers: z.boolean().optional(),
+  referenceAt: z.string().optional(),
+});
+
+const revokeOperationSchema = z.object({
+  referenceAt: z.string().optional(),
 });
 
 export class OperationController {
@@ -32,9 +43,15 @@ export class OperationController {
   /**
    * GET /api/v1/operations/active
    */
-  async listActive(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  async listActive(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const result = await operationService.listActiveOperationsAndImpediments();
+      const rawRef =
+        typeof req.query.at === 'string' && req.query.at.trim()
+          ? req.query.at.trim()
+          : typeof req.query.referenceAt === 'string' && req.query.referenceAt.trim()
+            ? req.query.referenceAt.trim()
+            : undefined;
+      const result = await operationService.listActiveOperationsAndImpediments(rawRef);
       res.status(200).json(result);
     } catch (error) {
       next(error);
@@ -47,11 +64,12 @@ export class OperationController {
   async releaseImpediment(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = String(req.params.id);
-      const revertAssociatedTransfers = Boolean(req.body?.revertAssociatedTransfers);
+      const parsed = releaseImpedimentSchema.parse(req.body ?? {});
       const released = await operationService.releaseImpediment(
         id,
         req.user!.sub,
-        revertAssociatedTransfers
+        Boolean(parsed.revertAssociatedTransfers),
+        parsed.referenceAt
       );
       res.status(200).json(released);
     } catch (error) {
@@ -65,7 +83,12 @@ export class OperationController {
   async revokeOperation(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = String(req.params.id);
-      const revoked = await operationService.revokeOperationalChange(id, req.user!.sub);
+      const parsed = revokeOperationSchema.parse(req.body ?? {});
+      const revoked = await operationService.revokeOperationalChange(
+        id,
+        req.user!.sub,
+        parsed.referenceAt
+      );
       res.status(200).json(revoked);
     } catch (error) {
       next(error);

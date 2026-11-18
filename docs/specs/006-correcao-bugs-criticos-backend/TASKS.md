@@ -132,7 +132,7 @@
 
 ---
 
-### [ ] T08 — [BACKEND] Corrigir Escopo Diário (`4.1`) e Suportar `referenceAt` (`4.2`) em `OperationService`, `OperationController` e `techDebt.bugs.spec.ts` (`#04`)
+### [x] T08 — [BACKEND] Corrigir Escopo Diário (`4.1`) e Suportar `referenceAt` (`4.2`) em `OperationService`, `OperationController` e `techDebt.bugs.spec.ts` (`#04`)
 - **Depende de:** T05, T07
 - **CAs atendidos:** CA-04, CA-05
 - **Arquivos permitidos:**

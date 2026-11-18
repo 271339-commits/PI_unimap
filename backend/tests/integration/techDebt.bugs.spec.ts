@@ -1,11 +1,7 @@
-import { ImpedimentSeverity } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
-import { occupancyEngineService } from '../../src/services/OccupancyEngineService';
-import { extractSaoPauloParts } from '../../src/utils/timezone';
 import { TestCleanupTracker } from '../helpers/dbCleanup';
-import { buildImpedimentFixture, buildUnifioEnvironment, UNIFIO_FLOORS } from '../helpers/unifioFixtures';
 
 /**
  * Suíte Diagnóstica de Dívida Técnica (docs/TECH_DEBT.md Seção 4: bugs 4.1 a 4.6).
@@ -43,7 +39,7 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
     await tracker.cleanupAll();
   });
 
-  it('[Bug 4.1] operação sem scheduleId em dia sem aula busca todos os dias da semana e colide no destino', async () => {
+  it('[Bug 4.1] operação sem scheduleId respeita apenas o dia da semana alvo sem fallback semanal', async () => {
     const tuesdaySched = await request(app)
       .post('/api/v1/schedules')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -51,75 +47,81 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
     expect(tuesdaySched.status).toBe(201);
     tracker.trackSchedule(tuesdaySched.body.id);
 
-    const opRes = await request(app)
+    const sundayRes = await request(app)
       .post('/api/v1/operations/register')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         originEnvironmentId: env725Id,
         type: 'ROOM_TRANSFER',
         destinationEnvironmentId: env305Id,
-        reason: 'Diagnóstico Bug 4.1',
+        reason: 'Spec 006 Bug 4.1 - Domingo sem aula',
         startsAt: '2026-11-15T14:00:00.000-03:00',
         endsAt: '2026-11-20T23:00:00.000-03:00',
       });
+    expect(sundayRes.status).toBe(400);
+    expect(sundayRes.body.error.code).toBe('SCHEDULE_REQUIRED');
 
-    expect(opRes.status).toBe(409);
-    expect(opRes.body.error.code).toBe('DESTINATION_CONFLICT');
+    const mondayRes = await request(app)
+      .post('/api/v1/operations/register')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        originEnvironmentId: env725Id,
+        type: 'ROOM_TRANSFER',
+        destinationEnvironmentId: env305Id,
+        reason: 'Spec 006 Bug 4.1 - Transferência Segunda-feira 725 -> 305',
+        startsAt: '2026-11-16T19:00:00.000-03:00',
+        endsAt: '2026-11-20T23:00:00.000-03:00',
+      });
+    expect(mondayRes.status).toBe(201);
+    const createdChanges = mondayRes.body.changes as Array<{ id: string }>;
+    expect(createdChanges.length).toBeGreaterThan(0);
+
+    try {
+      for (const ch of createdChanges) tracker.trackOperationalChange(ch.id);
+    } finally {
+      for (const ch of createdChanges) {
+        const rev = await request(app)
+          .patch(`/api/v1/operations/${ch.id}/revoke`)
+          .set('Authorization', `Bearer ${adminToken}`);
+        expect(rev.status).toBe(200);
+      }
+    }
   });
 
-  it('[Bug 4.2] dessincronia entre relógio real de OperationService (new Date()) e timestamp simulado', async () => {
+  it('[Bug 4.2] sincroniza OperationService com referenceAt e preserva histórico em [startsAt, releasedAt)', async () => {
     const simulatedBefore = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const get713Status = async (at: Date): Promise<string> => {
+      const res = await request(app).get('/api/v1/environments/occupancy').query({ at: at.toISOString(), search: '713' });
+      expect(res.status).toBe(200);
+      return res.body.environments[0].status;
+    };
+
     const regRes = await request(app)
       .post('/api/v1/operations/register')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         originEnvironmentId: env713Id,
         type: 'CANCELLATION',
-        reason: 'Diagnóstico Bug 4.2 - Manutenção Sala 713',
+        reason: 'Spec 006 Bug 4.2 - Manutenção Sala 713',
         applyOriginImpediment: true,
         impedimentSeverity: 'BLOCKED',
+        referenceAt: simulatedBefore.toISOString(),
       });
     expect(regRes.status).toBe(201);
-    const imp = regRes.body.impediment as { id: string; endsAt: string };
+    const imp = regRes.body.impediment as { id: string };
     tracker.trackImpediment(imp.id);
 
-    const occBefore = await request(app)
-      .get('/api/v1/environments/occupancy')
-      .query({ at: simulatedBefore.toISOString(), search: '713' });
-    expect(occBefore.body.environments[0].status).toBe('FREE');
-
-    const occNow = await request(app)
-      .get('/api/v1/environments/occupancy')
-      .query({ at: new Date().toISOString(), search: '713' });
-    expect(occNow.body.environments[0].status).toBe('BLOCKED');
+    expect(await get713Status(simulatedBefore)).toBe('BLOCKED');
 
     const releaseRes = await request(app)
       .patch(`/api/v1/impediments/${imp.id}/release`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ revertAssociatedTransfers: false });
+      .send({ revertAssociatedTransfers: false, referenceAt: simulatedBefore.toISOString() });
     expect(releaseRes.status).toBe(200);
 
-    const evaluated = occupancyEngineService.evaluateEnvironment(
-      buildUnifioEnvironment({
-        id: env713Id,
-        code: '713',
-        name: 'Lab. Inf. 713',
-        floor: UNIFIO_FLOORS.floor7_2,
-        impediments: [
-          buildImpedimentFixture({
-            id: imp.id,
-            environmentId: env713Id,
-            severity: ImpedimentSeverity.BLOCKED,
-            reason: 'Diagnóstico Bug 4.2 - Manutenção Sala 713',
-            startsAt: new Date(simulatedBefore.getTime() - 60 * 60 * 1000),
-            endsAt: new Date(imp.endsAt),
-            releasedAt: new Date(releaseRes.body.releasedAt),
-          }),
-        ],
-      }),
-      extractSaoPauloParts(simulatedBefore)
-    );
-    expect(evaluated.status).toBe('BLOCKED');
+    expect(await get713Status(simulatedBefore)).toBe('FREE');
+    const beforeReleaseAt = new Date(simulatedBefore.getTime() - 30_000);
+    expect(await get713Status(beforeReleaseAt)).toBe('BLOCKED');
   });
 
   it('[Bug 4.4] permite grade semestral sob manutenção pontual de 2 dias mantendo BLOCKED no período', async () => {
