@@ -167,19 +167,22 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
     }
   });
 
-  it('[Bug 4.6] erros Prisma P2025 e P2003 caem em 500 INTERNAL_SERVER_ERROR no errorHandler atual', async () => {
+  it('[Bug 4.6] mapeia erros Prisma P2025 (404 RECORD_NOT_FOUND) e P2003 (400 FOREIGN_KEY_VIOLATION) no errorHandler', async () => {
     const missingEnvRes = await request(app)
       .patch('/api/v1/environments/00000000-0000-0000-0000-000000000000/active')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ isActive: false });
-    expect(missingEnvRes.status).toBe(500);
-    expect(missingEnvRes.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(missingEnvRes.status).toBe(404);
+    expect(missingEnvRes.body.error.code).toBe('RECORD_NOT_FOUND');
+    expect(missingEnvRes.body.error.message).not.toMatch(/prisma|invocation/i);
+    expect(missingEnvRes.body.error.details).toBeDefined();
 
     const invalidFkFloorRes = await request(app)
       .post('/api/v1/floors')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ blockId: '00000000-0000-0000-0000-000000000000', level: 9, name: 'Andar Diagnóstico FK' });
-    expect(invalidFkFloorRes.status).toBe(500);
-    expect(invalidFkFloorRes.body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(invalidFkFloorRes.status).toBe(400);
+    expect(invalidFkFloorRes.body.error.code).toBe('FOREIGN_KEY_VIOLATION');
+    expect(invalidFkFloorRes.body.error.details).toBeDefined();
   });
 });

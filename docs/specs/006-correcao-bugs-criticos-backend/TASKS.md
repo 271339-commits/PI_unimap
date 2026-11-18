@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Mapear Erros Prisma `P2025`, `P2003` e `P2023` em `error.middleware.ts` (`#01` / `4.6`)
+### [x] T01 — [BACKEND] Mapear Erros Prisma `P2025`, `P2003` e `P2023` em `error.middleware.ts` (`#01` / `4.6`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01
 - **Arquivos permitidos:**
