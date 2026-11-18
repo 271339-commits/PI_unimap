@@ -151,7 +151,7 @@
 
 ---
 
-### [ ] T08 — [FRONTEND] Extrair Formulário Wizard de `OperationsAdminPage.tsx` e Enxugar Página (`<= 200` Linhas) (`#09`, `#12`)
+### [x] T08 — [FRONTEND] Extrair Formulário Wizard de `OperationsAdminPage.tsx` e Enxugar Página (`<= 200` Linhas) (`#09`, `#12`)
 - **Depende de:** T07
 - **CAs atendidos:** CA-01, CA-04, CA-06
 - **Arquivos permitidos:**
