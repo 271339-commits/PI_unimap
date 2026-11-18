@@ -93,7 +93,7 @@
 
 ---
 
-### [ ] T05 — [BACKEND] Converter `OperationService.ts` em Facade enxuta (`<= 200` linhas) e validar operações (`#07`)
+### [x] T05 — [BACKEND] Converter `OperationService.ts` em Facade enxuta (`<= 200` linhas) e validar operações (`#07`)
 - **Depende de:** T04
 - **CAs atendidos:** CA-01, CA-02, CA-06
 - **Arquivos permitidos:**
