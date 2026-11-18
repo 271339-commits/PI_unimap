@@ -54,6 +54,16 @@ export type ScheduleWithDetails = Prisma.ScheduleGetPayload<{
   include: typeof scheduleDetailedInclude;
 }>;
 
+export interface CreateScheduleInput {
+  lessonId: string;
+  environmentId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  validFrom: Date;
+  validUntil: Date;
+}
+
 export class ScheduleRepository {
   async findSchedulesForAgenda(params: {
     dayOfWeek?: number;
@@ -101,6 +111,50 @@ export class ScheduleRepository {
     return prisma.schedule.findUnique({
       where: { id },
       include: scheduleDetailedInclude,
+    });
+  }
+
+  async findIdsByEnvironmentId(
+    environmentId: string,
+    tx?: Prisma.TransactionClient
+  ): Promise<string[]> {
+    const client = tx ?? prisma;
+    const rows = await client.schedule.findMany({
+      where: { environmentId },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
+  async create(data: CreateScheduleInput) {
+    return prisma.schedule.create({
+      data: {
+        lessonId: data.lessonId,
+        environmentId: data.environmentId,
+        dayOfWeek: data.dayOfWeek,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        validFrom: data.validFrom,
+        validUntil: data.validUntil,
+        isActive: true,
+      },
+      include: {
+        environment: true,
+        lesson: {
+          include: {
+            subject: true,
+            professor: true,
+            classGroup: true,
+          },
+        },
+      },
+    });
+  }
+
+  async deactivate(id: string) {
+    return prisma.schedule.update({
+      where: { id },
+      data: { isActive: false },
     });
   }
 }

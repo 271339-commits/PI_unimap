@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] T02 — [BACKEND] Estender `schedule.repository.ts` e criar `infrastructure.repository.ts` e `academic.repository.ts` (`#07`, `#08`)
+### [x] T02 — [BACKEND] Estender `schedule.repository.ts` e criar `infrastructure.repository.ts` e `academic.repository.ts` (`#07`, `#08`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-01, CA-03, CA-04, CA-06
 - **Arquivos permitidos:**
