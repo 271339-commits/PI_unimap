@@ -93,7 +93,7 @@
 
 ---
 
-### [ ] T05 — [FRONTEND] Decompor `context/AuthContext.tsx` Extraindo `LoginModalDialog.tsx` (`<= 200` Linhas) (`#10`)
+### [x] T05 — [FRONTEND] Decompor `context/AuthContext.tsx` Extraindo `LoginModalDialog.tsx` (`<= 200` Linhas) (`#10`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-02, CA-06
 - **Arquivos permitidos:**
