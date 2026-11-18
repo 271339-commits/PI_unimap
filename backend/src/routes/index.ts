@@ -64,6 +64,9 @@ apiRouter.get('/audit-history', authenticate, requireAdmin, (req, res, next) =>
 apiRouter.post('/blocks', authenticate, requireAdmin, (req, res, next) =>
   crudController.createBlock(req, res, next)
 );
+apiRouter.patch('/blocks/:id/active', authenticate, requireAdmin, (req, res, next) =>
+  crudController.toggleBlockActive(req, res, next)
+);
 apiRouter.post('/floors', authenticate, requireAdmin, (req, res, next) =>
   crudController.createFloor(req, res, next)
 );

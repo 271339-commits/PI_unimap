@@ -2,7 +2,6 @@ import { ImpedimentSeverity } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
-import { crudService } from '../../src/services/CrudService';
 import { occupancyEngineService } from '../../src/services/OccupancyEngineService';
 import { extractSaoPauloParts } from '../../src/utils/timezone';
 import { TestCleanupTracker } from '../helpers/dbCleanup';
@@ -15,7 +14,6 @@ import { buildImpedimentFixture, buildUnifioEnvironment, UNIFIO_FLOORS } from '.
 describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
   const tracker = new TestCleanupTracker();
   let adminToken = '';
-  let adminUserId = '';
   let env305Id = '';
   let env713Id = '';
   let env725Id = '';
@@ -27,7 +25,6 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
       .post('/api/v1/auth/login')
       .send({ email: 'coord.es@unifio.edu.br', password: 'Unifio@2026' });
     adminToken = loginRes.body.token;
-    adminUserId = loginRes.body.user.id;
 
     const envsRes = await request(app).get('/api/v1/environments');
     const envs = envsRes.body.environments as Array<{ id: string; code: string }>;
@@ -159,11 +156,16 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
       return (res.body.environments as Array<{ code: string; status: string; precedenceLevel: number; hexColor: string; isActive: boolean }>).find((e) => e.code === '305');
     };
 
-    await crudService.toggleBlockActive(block3Id, false, adminUserId);
+    const toggleBlock = (isActive: boolean) =>
+      request(app).patch(`/api/v1/blocks/${block3Id}/active`).set('Authorization', `Bearer ${adminToken}`).send({ isActive });
+
+    const deactivateRes = await toggleBlock(false);
+    expect(deactivateRes.status).toBe(200);
     try {
+      expect(deactivateRes.body.isActive).toBe(false);
       expect(await find305()).toMatchObject({ status: 'INACTIVE', precedenceLevel: 1, hexColor: '#6b7280', isActive: false });
     } finally {
-      await crudService.toggleBlockActive(block3Id, true, adminUserId);
+      expect((await toggleBlock(true)).status).toBe(200);
     }
 
     expect(await find305()).toMatchObject({ status: 'FREE', precedenceLevel: 6, isActive: true });

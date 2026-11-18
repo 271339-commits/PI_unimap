@@ -48,6 +48,10 @@ const createLessonSchema = z.object({
   classGroupId: z.string().uuid(),
 });
 
+const toggleActiveSchema = z.object({
+  isActive: z.boolean(),
+});
+
 export class CrudController {
   // Blocos
   async listBlocks(_req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -64,6 +68,17 @@ export class CrudController {
       const parsed = createBlockSchema.parse(req.body);
       const block = await crudService.createBlock(parsed, req.user!.sub);
       res.status(201).json(block);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async toggleBlockActive(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = String(req.params.id);
+      const parsed = toggleActiveSchema.parse(req.body ?? {});
+      const block = await crudService.toggleBlockActive(id, parsed.isActive, req.user!.sub);
+      res.status(200).json(block);
     } catch (error) {
       next(error);
     }

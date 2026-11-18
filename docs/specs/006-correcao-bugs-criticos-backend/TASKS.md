@@ -43,7 +43,7 @@
 
 ---
 
-### [ ] T03 — [BACKEND] Expor Endpoint `PATCH /api/v1/blocks/:id/active` em `CrudController` e `routes/index.ts` (`#02` / `4.5` — Parte 2)
+### [x] T03 — [BACKEND] Expor Endpoint `PATCH /api/v1/blocks/:id/active` em `CrudController` e `routes/index.ts` (`#02` / `4.5` — Parte 2)
 - **Depende de:** T02
 - **CAs atendidos:** CA-02
 - **Arquivos permitidos:**
