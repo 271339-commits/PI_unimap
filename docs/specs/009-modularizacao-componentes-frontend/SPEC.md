@@ -1,6 +1,6 @@
 # SPEC 009 — Decomposição de Páginas, Contextos e Hooks Acima de 200 Linhas no Frontend e Desacoplamento de Apresentação
 
-- **Status:** APROVADA
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Agente Planejador (Spec Architect) — Onda 2 (`auto-tech-debt-loop` + `spec-driven-workflow`)
 - **Débitos Alvo (`TECH_DEBT.md`):** Seção 1.#1, Seção 1.#3, Seção 1.#4, Seção 1.#6, Seção 1.#7, Seção 1.#8, Seção 1.#10, Seção 1.#11, Seção 1.1, Fila #09, Fila #10, Fila #11, Fila #12
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)

@@ -1,7 +1,7 @@
 # PLAN 009 — Decomposição de Páginas, Contextos e Hooks Acima de 200 Linhas no Frontend e Desacoplamento de Apresentação
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[FRONTEND]` — decomposição dos 8 arquivos `> 200` linhas em `frontend/src` + desacoplamento `#12`; zero alterações em `backend/**`, `schema.prisma`, `seed` ou `frontend/package.json`)
 
 ---
