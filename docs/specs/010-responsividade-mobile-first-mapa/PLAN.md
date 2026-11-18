@@ -1,7 +1,7 @@
 # PLAN 010 — Responsividade Mobile-First, Proteção de Câmera, Touch UI e HUD sem Colisões
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[FRONTEND]` — adequação mobile-first, touch UX, câmera/rotas e HUD em `frontend/src`; zero alterações em `backend/**`, `schema.prisma`, `seed` ou `frontend/package.json`)
 
 ---

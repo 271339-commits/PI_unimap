@@ -1,11 +1,11 @@
 # Auditoria de Dívida Técnica (`TECH_DEBT.md`)
 
-> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004, Spec 005, Spec 006, Spec 007, Spec 008 e Spec 009), dividido em cinco seções principais:
+> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004, Spec 005, Spec 006, Spec 007, Spec 008, Spec 009 e Spec 010), dividido em cinco seções principais:
 > 1. **Arquivos excessivamente longos (`> 200 linhas`, conforme `AGENTS.md`)** ou com mistura de regras de negócio com apresentação/infraestrutura;
 > 2. **Pontos de vulnerabilidade na responsividade** (*mobile vs. desktop*) no mapa, controles e painéis flutuantes;
 > 3. **Dados *hardcoded* (estáticos no código)** que devem ser migrados para a API e o banco de dados oficial da UNIFIO;
 > 4. **Locais onde o código pode falhar ou quebrar** (inconsistências de estado, fuso horário, erros não tratados e falhas lógicas);
-> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Roadmap de Specs (`Spec 010` a `Spec 011`)**.
+> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Roadmap de Specs (`Spec 011`)**.
 
 ---
 
@@ -91,11 +91,11 @@
   - `index.ts`: `28` físicas / `24` não-vazias (era `27`/`23` na Spec 002; estendido na Spec 006)
 
 ### Arquivos Ativos Acima de 200 Linhas (Auditoria Completa `.ts` / `.tsx`)
-**✅ 0 arquivos de código ativos acima de 200 linhas físicas** no repositório (`backend/src`, `backend/prisma` e `frontend/src` — 100% em conformidade com o teto de **200 linhas físicas** de `AGENTS.md` pós-Spec 009).
+**✅ 0 arquivos de código ativos acima de 200 linhas físicas** no repositório (`backend/src`, `backend/prisma` e `frontend/src` — 100% em conformidade com o teto de **200 linhas físicas** de `AGENTS.md` pós-Spec 010).
 
 | # | Arquivo | Linhas Físicas | Linhas Não-Vazias | Camada | Tipo | Severidade | Diagnóstico Arquitetural |
 | :- | :--- | :---: | :---: | :--- | :--- | :---: | :--- |
-| — | *Nenhum arquivo `.ts` ou `.tsx` ativo excede 200 linhas* | — | — | — | — | — | Todos os 8 arquivos restantes do Frontend foram decompostos na **Spec 009**. |
+| — | *Nenhum arquivo `.ts` ou `.tsx` ativo excede 200 linhas* | — | — | — | — | — | Todos os 8 arquivos restantes do Frontend foram decompostos na **Spec 009** e o teto de `<= 200` linhas foi preservado em todos os novos módulos/refatorações da **Spec 010** (`MapRoomDetailsCard.tsx` `193 -> 112` com `MapRoomDetailsContent.tsx` `138`, `mapRouteAndTouchUtils.ts` `130`, `CampusMap2D.tsx` `188`, `AppOverlayDialog.tsx` `195`). |
 
 ---
 
@@ -115,56 +115,35 @@
 
 ## 2. Pontos Frágeis de Responsividade (Mobile vs. Desktop)
 
-A aplicação utiliza um layout de **mapa em tela cheia com elementos flutuantes ancorados (`fixed`)**. Em telas menores que `768px` e em dispositivos com suporte a toque, foram identificadas **7 fragilidades críticas**:
+A aplicação utiliza um layout de **mapa em tela cheia com elementos flutuantes ancorados (`fixed`)**. Em telas menores que `768px` e em dispositivos com suporte a toque, foram identificadas **7 fragilidades críticas** (**todas resolvidas na Spec 010**):
 
-### 2.1. Uso de `100vh` (`h-screen`) em vez de `100dvh` (`MapPage.tsx` e `App.tsx`)
-- **Localização:** `frontend/src/pages/MapPage.tsx` (linha 99) e `frontend/src/App.tsx` (linha 114: `className="relative w-screen h-screen overflow-hidden..."`).
-- **Problema:** Em navegadores mobile (Chrome Android, Safari iOS), a unidade `100vh` inclui a área ocupada pelas barras de navegação e endereço retráteis do sistema operacional.
-- **Impacto:** O card inferior `#room-card` (`bottom-4`) e o toast de notificação em tempo real (`bottom-4`) sofrem corte parcial ou ficam inacessíveis sob a barra do navegador.
-- **Solução recomendada:** Substituir `h-screen` por `h-[100dvh]`.
+### 2.1. Uso de `100vh` (`h-screen`) em vez de `100dvh` (`MapPage.tsx` e `App.tsx`) — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/pages/MapPage.tsx` (`186` físicas / `171` não-vazias), `frontend/src/App.tsx` (`90` físicas / `81` não-vazias), `frontend/src/components/AppOverlayDialog.tsx` (`195` físicas / `181` não-vazias) e `frontend/src/components/map/MapRoomDetailsCard.tsx` (`112` físicas / `103` não-vazias).
+- **Resolução (Spec 010 / Fila `#13`):** Substituído `h-screen` por `h-[100dvh]` em `App.tsx` e `MapPage.tsx`, migradas as alturas máximas para `dvh` (`max-h-[92dvh] sm:max-h-[90dvh]` em `AppOverlayDialog.tsx`, `max-h-[46dvh]` / `28dvh` / `76dvh` e `md:max-h-[78dvh]` em `MapRoomDetailsCard.tsx`, `max-h-[40dvh]` em `MapSearchDropdown.tsx` `77` / `74`), e ajustado o toast Socket.IO de `App.tsx` (`bottom-20 md:bottom-4 inset-x-3 sm:inset-x-0`), evitando cortes por barras retráteis mobile.
 
-### 2.2. Colisão e Oclusão de Elementos Flutuantes em Telas Mobile
-- **Localização:** `frontend/src/components/map/MapFloatingHeader.tsx` (linha 77: `fixed top-3.5`), `frontend/src/components/map/MapStudentGuideCard.tsx` (linha 30: `fixed top-28 right-4`), `frontend/src/components/map/MapRoomDetailsCard.tsx` (linhas 39 e 46: `fixed bottom-4... max-h-[78vh]`) e `frontend/src/components/map/MapZoomControls.tsx` (linha 15: `fixed right-4 md:right-6 bottom-24`).
-- **Problema:** Múltiplos contêineres `fixed` disputam a mesma área de visualização em telas de `360px` a `420px` de largura:
-  - Cabeçalho superior: fixado no topo (`top-3.5`);
-  - Guia do Estudante: fixado em `top-28 right-4` com largura `w-80`;
-  - Card de Detalhes da Sala: ocupa até `78vh` na base (`bottom-4`);
-  - Controles de zoom: posicionados em `bottom-24 right-4`.
-- **Impacto:** Ao selecionar uma sala, o `#room-card` sobrepõe quase 80% da tela, cobrindo os botões de zoom e colidindo com o Guia do Estudante e o toast do Socket.IO.
-- **Solução recomendada:** Implementar um padrão de *Bottom Sheet* retrátil ou ocultar/reposicionar automaticamente os demais cards flutuantes quando o painel de detalhes estiver ativo.
+### 2.2. Colisão e Oclusão de Elementos Flutuantes em Telas Mobile — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/pages/MapPage.tsx` (`186` / `171`), `frontend/src/components/map/MapRoomDetailsCard.tsx` (`112` / `103`), `frontend/src/components/map/MapRoomDetailsContent.tsx` (`138` / `128`), `frontend/src/components/map/MapStudentGuideCard.tsx` (`134` / `125`) e `frontend/src/components/map/MapZoomControls.tsx` (`103` / `98`).
+- **Resolução (Spec 010 / Fila `#15`):** `MapRoomDetailsCard.tsx` foi convertido em **Bottom Sheet retrátil no mobile (`< 768px`)** (`max-h-[46dvh]` padrão, `max-h-[28dvh]` com rota ativa, expansível a `max-h-[76dvh]`, preservando o card lateral em `md:`), extraindo `MapRoomDetailsContent.tsx`. `MapPage.tsx` propaga `hasSelectedRoom={Boolean(selectedNode)}` para ocultar `MapStudentGuideCard`, `MapZoomControls` e o gatilho mobile de `MapStatusLegend` em `< 768px` quando há sala ativa, e `MapStudentGuideCard.tsx` foi reposicionado para `top-48 sm:top-[9.25rem]` (sem `md:top-28`) abaixo do cabeçalho.
 
-### 2.3. Tooltip de Hover Retido em Dispositivos Touch
-- **Localização:** `frontend/src/components/CampusMap2D.tsx` (linhas 106–120 e 185–191) e `frontend/src/components/map/MapRoomNode.tsx` (linhas 38–39).
-- **Problema:** Em navegadores touch, o toque dispara `onMouseEnter` (`handleBolinhaMouseEnter`), mas **não dispara `onMouseLeave`**.
-- **Impacto:** O `MapHoverTooltip` permanece fixado na tela simultaneamente com o `#room-card`, apontando frequentemente para coordenadas defasadas após a animação de recentralização da câmera (`focusNode`).
-- **Solução recomendada:** Desativar o hover em dispositivos com `@media (pointer: coarse)` ou desabilitar `hoveredInfo` quando um toque é detectado.
+### 2.3. Tooltip de Hover Retido em Dispositivos Touch — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/index.css` (`100` / `86`), `frontend/src/components/map/MapHoverTooltip.tsx` (`123` / `112`), `frontend/src/components/map/MapRoomNode.tsx` (`190` / `181`), `frontend/src/components/map/useMapPointerGestures.ts` (`166` / `152`), `frontend/src/components/map/useMapPanZoom.ts` (`194` / `178`), `frontend/src/components/CampusMap2D.tsx` (`188` / `169`) e `frontend/src/components/map/mapRouteAndTouchUtils.ts` (`130` / `114`).
+- **Resolução (Spec 010 / Fila `#14`):** Implementada supressão em 3 camadas: (1) `MapRoomNode.tsx` substituiu `onMouseEnter`/`onMouseLeave` por `onPointerEnter`/`onPointerLeave` filtrando `e.pointerType === 'mouse'`; (2) `useMapPointerGestures.ts` e `useMapPanZoom.ts` registram `lastTouchAtRef` em `onTouchStart`, enquanto `CampusMap2D.tsx` aplica `shouldSuppressMapHover(lastTouchAtRef.current)` (`TOUCH_HOVER_COOLDOWN_MS = 1200` + `isCoarseOrNoHoverPointer()`) e limpa `setHoveredInfo(null)` em `handleRoomClick`; (3) `index.css` oculta `.map-hover-tooltip` via `@media (pointer: coarse), (hover: none)`.
 
-### 2.4. Redefinição Involuntária da Câmera ao Abrir o Teclado Virtual
-- **Localização:** `frontend/src/components/map/useMapPanZoom.ts` (linhas 157–162).
-- **Problema:** O hook possui o listener:
-  ```ts
-  const handleResize = () => recenterCampus();
-  window.addEventListener('resize', handleResize);
-  ```
-- **Impacto:** No smartphone, focar no campo de busca abre o teclado virtual, redimensionando a altura da janela e disparando `resize`. A câmera executa `recenterCampus()` imediatamente, anulando a navegação de zoom e pan que o usuário havia realizado no mapa.
-- **Solução recomendada:** Comparar apenas variações significativas na largura (`window.innerWidth`) antes de disparar o recentralizador.
+### 2.4. Redefinição Involuntária da Câmera ao Abrir o Teclado Virtual — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/components/map/mapCameraTypes.ts` (`165` / `149`) e `frontend/src/components/map/useMapPanZoom.ts` (`194` / `178`).
+- **Resolução (Spec 010 / Fila `#13`):** Adicionados `VIEWPORT_WIDTH_RESIZE_THRESHOLD = 48` e `shouldRecenterOnViewportResize` em `mapCameraTypes.ts`; `useMapPanZoom.ts` guarda `lastViewportWidthRef` e ignora eventos `window.resize` com variação horizontal `< 48px` (ex.: abertura/fechamento do teclado virtual mobile), recentralizando apenas em rotações ou redimensionamentos horizontais reais.
 
-### 2.5. Legenda de Cores Oculta em Dispositivos Móveis
-- **Localização:** `frontend/src/components/map/MapStatusLegend.tsx` (linha 6).
-- **Problema:** O componente possui a classe CSS `hidden lg:flex`.
-- **Impacto:** Em celulares e tablets (telas `< 1024px`), o usuário não tem acesso visual ao significado das cores das salas (verde, azul, amarelo, vermelho, cinza).
-- **Solução recomendada:** Adicionar um botão flutuante compacto (`>= 44x44px`) de ajuda/legenda para expansão sob demanda no mobile.
+### 2.5. Legenda de Cores Oculta em Dispositivos Móveis — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/components/map/MapStatusLegend.tsx` (`93` físicas / `86` não-vazias).
+- **Resolução (Spec 010 / Fila `#15`):** Mantida a barra inline desktop (`hidden lg:flex`) e adicionado para `< 1024px` (`lg:hidden`, oculto em `< md:` quando `hasSelectedRoom` está ativo) botão flutuante `>= 44x44px` (`aria-expanded`, `aria-controls`) que abre popover ancorado acima com todos os itens de `MAP_LEGEND_ITEMS` e botão de fechamento acessível.
 
-### 2.6. Alvos de Toque Reduzidos e Navegação Oculta nos Modais
-- **Localização:** `frontend/src/components/map/MapFloatingHeader.tsx` (linha 85: `hidden sm:flex`), `frontend/src/components/map/MapHeaderQuickActions.tsx` (linhas 38–122) e `frontend/src/App.tsx` (linha 214: `hidden md:flex`).
-- **Problema:** Em telas `< 640px`, os botões de ação do topo ocultam os textos e mantêm área clicável compacta (`px-2.5 py-2.5` abaixo de `44x44px`). Além disso, a alternância rápida de abas no modal de overlay (`App.tsx:214` para `Agenda | Operações | Histórico & CRUD`) usa `hidden md:flex`, forçando o usuário mobile a fechar o modal e reabrir outro pelo topo.
-- **Solução recomendada:** Garantir área mínima de toque `min-h-[44px] min-w-[44px]` nos botões do cabeçalho e exibir seletor de abas acessível em telas `< 768px` nos modais.
+### 2.6. Alvos de Toque Reduzidos e Navegação Oculta nos Modais — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/components/map/MapFloatingHeader.tsx` (`189` / `175`), `frontend/src/components/map/MapHeaderQuickActions.tsx` (`136` / `128`), `frontend/src/components/map/MapFilterBar.tsx` (`77` / `72`), `frontend/src/components/map/MapTimeSimulatorPopover.tsx` (`124` / `115`), `frontend/src/components/map/MapRoomChangesAccordion.tsx` (`104` / `98`), `frontend/src/components/map/MapRoomDetailsContent.tsx` (`138` / `128`), `frontend/src/components/map/MapStudentGuideCard.tsx` (`134` / `125`) e `frontend/src/components/AppOverlayDialog.tsx` (`195` / `181`).
+- **Resolução (Spec 010 / Fila `#15`):** Garantidos alvos mínimos `>= 44x44px` (`min-h-[44px] min-w-[44px]`) em todos os controles primários do cabeçalho, botão centralizador `UNIFIO` visível no mobile (`aria-label="Centralizar Mapa UNIFIO"`), quebra `flex-wrap sm:flex-nowrap` preservando o campo de busca (`min-w-0`), filtros, simulador, acordeão e detalhes. Em `AppOverlayDialog.tsx`, removida a classe `hidden md:flex` da barra de abas (`Agenda | Operações | Histórico & CRUD` rolável e acessível no mobile) e aplicado `flex-wrap md:flex-nowrap` com `"Voltar ao Mapa"` `min-h-[44px]`.
 
-### 2.7. Enquadramento de Rotas com Fator de Escala Fixo
-- **Localização:** `frontend/src/components/map/useMapPanZoom.ts` (linhas 124–142).
-- **Problema:** A função `traceRouteToNode` utiliza um valor de escala constante (`MAP_CAMERA_CONFIG.routeScale.mobile = 0.5`, `desktop = 0.72`) centralizado no ponto médio entre a Portaria e a sala.
-- **Impacto:** Em telas estreitas verticais (ex: `360x800`), rotas diagonais longas (como Portaria até o Bloco 6 ou LASP) têm seus extremos cortados para fora dos limites visíveis do SVG.
-- **Solução recomendada:** Calcular o *bounding box* real entre a Portaria e os waypoints/destino para ajustar dinamicamente escala e translação à viewport atual.
+### 2.7. Enquadramento de Rotas com Fator de Escala Fixo — ✅ RESOLVIDO (Spec 010)
+- **Localização:** `frontend/src/constants/map/mapCameraAndUi.ts` (`105` / `96`), `frontend/src/components/map/mapRouteAndTouchUtils.ts` (`130` / `114`), `frontend/src/components/map/mapCameraTypes.ts` (`165` / `149`) e `frontend/src/components/map/useMapPanZoom.ts` (`194` / `178`).
+- **Resolução (Spec 010 / Fila `#14`):** Ajustado `MAP_CAMERA_CONFIG.minScale` (`0.22`) e adicionado `maxRouteScale` (`1.05`) em `mapCameraAndUi.ts`. `computeRouteTransform` passou a delegar para `computeDynamicRouteTransform` (`collectRoutePoints`, `computeRouteBoundingBox`, `getRouteSafeViewportPadding`), calculando o *bounding box* real de `routeWaypoints` + destino e ajustando escala e translação à área segura da viewport (`360x800` e `1366x768`), validado em `mapResponsiveAndCamera.spec.ts` (`176` / `159`).
 
 ---
 
@@ -269,9 +248,9 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 
 | Posição | Camada | Ref. `TECH_DEBT` | Severidade | Descrição & Arquivos Alvo Verificados | Pré-requisitos | Checker de Verificação | Spec Sugerida |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- | :---: |
-| **`#13`** | `[FRONTEND]` | `2.1`, `2.4` | 🔴 Alta | Migrar `h-screen` para `h-[100dvh]` em `frontend/src/pages/MapPage.tsx:99` e `frontend/src/App.tsx`; blindar `useMapPanZoom.ts` para só executar `recenterCampus()` em mudanças relevantes de largura (`window.innerWidth`), evitando reset ao abrir teclado virtual. | `✅ #11 (Spec 009)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + verificação em viewport `360x800` (com resize vertical simulando teclado) e `1366x768` | **Spec 010** |
-| **`#14`** | `[FRONTEND]` | `2.3`, `2.7` | 🟠 Média | Suprimir `MapHoverTooltip` em dispositivos touch (`pointer: coarse` / evento touch) em `frontend/src/components/CampusMap2D.tsx:106–120,185–191` e `MapRoomNode.tsx:38–39`; calcular *bounding box* real da rota em `traceRouteToNode` (`useMapPanZoom.ts` / `mapCameraTypes.ts`) em vez de escala fixa. | `✅ #11 (Spec 009)`, `#13` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + teste unitário de enquadramento de rota em `360x800` e `1366x768` | **Spec 010** |
-| **`#15`** | `[FRONTEND]` | `2.2`, `2.5`, `2.6` | 🔴 Alta | Eliminar colisões de HUD `fixed` (padrão *Bottom Sheet* / auto-ocultação) entre `MapFloatingHeader.tsx:77`, `MapStudentGuideCard.tsx:30`, `MapRoomDetailsCard.tsx:39,46` e `MapZoomControls.tsx:15`; expor legenda sob demanda no mobile em `MapStatusLegend.tsx:6`; garantir alvos `>= 44x44px` e abas mobile em `MapFloatingHeader.tsx:85`, `MapHeaderQuickActions.tsx:38–122` e `AppOverlayDialog.tsx` (extraído de `App.tsx` na Spec 009). | `✅ #10 (Spec 009)`, `#13` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + auditoria de layout `360x800` e `1366x768` + contagem `<= 200` linhas por componente | **Spec 010** |
+| **`#13`** | `[FRONTEND]` | `2.1`, `2.4` | 🔴 Alta | **✅ RESOLVIDO (Spec 010):** Migrado `h-screen` para `h-[100dvh]` (`App.tsx` `90`, `MapPage.tsx` `186`) e unidades `vh` para `dvh` (`AppOverlayDialog.tsx` `195`, `MapRoomDetailsCard.tsx` `112`, `MapSearchDropdown.tsx` `77`); blindado `useMapPanZoom.ts` (`194`) via `shouldRecenterOnViewportResize` (`mapCameraTypes.ts` `165`, `threshold = 48`) contra abertura de teclado virtual. | `✅ #11 (Spec 009)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + `mapResponsiveAndCamera.spec.ts` e `mapHudAccessibility.spec.tsx` | **Spec 010 (Concluída)** |
+| **`#14`** | `[FRONTEND]` | `2.3`, `2.7` | 🟠 Média | **✅ RESOLVIDO (Spec 010):** Suprimido `MapHoverTooltip` em touch/`pointer: coarse` via `onPointerEnter`/`onPointerLeave` (`MapRoomNode.tsx` `190`), `lastTouchAtRef` + `shouldSuppressMapHover` (`useMapPointerGestures.ts` `166`, `CampusMap2D.tsx` `188`, `mapRouteAndTouchUtils.ts` `130`) e CSS `@media (pointer: coarse), (hover: none)` (`index.css` `100`); implementado *bounding box* dinâmico de rotas (`computeDynamicRouteTransform`, `minScale: 0.22`, `maxRouteScale: 1.05` em `mapCameraAndUi.ts` `105`), validado em `360x800` e `1366x768`. | `✅ #11 (Spec 009)`, `✅ #13 (Spec 010)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + `mapResponsiveAndCamera.spec.ts` | **Spec 010 (Concluída)** |
+| **`#15`** | `[FRONTEND]` | `2.2`, `2.5`, `2.6` | 🔴 Alta | **✅ RESOLVIDO (Spec 010):** Eliminadas colisões de HUD `fixed` com Bottom Sheet retrátil (`MapRoomDetailsCard.tsx` `112` + `MapRoomDetailsContent.tsx` `138`), auto-ocultação mobile via `hasSelectedRoom` (`MapPage.tsx`, `MapStudentGuideCard.tsx` `134`, `MapZoomControls.tsx` `103`, `MapStatusLegend.tsx` `93`), legenda expansível sob demanda em `< 1024px`, alvos `>= 44x44px` (`MapFloatingHeader.tsx` `189`, `MapHeaderQuickActions.tsx` `136`, `MapFilterBar.tsx` `77`, `MapTimeSimulatorPopover.tsx` `124`, `MapRoomChangesAccordion.tsx` `104`) e abas mobile visíveis em `AppOverlayDialog.tsx` (`195`), validado em `mapHudAccessibility.spec.tsx` (`vitest.config.ts` `*.spec.{ts,tsx}`). | `✅ #10 (Spec 009)`, `✅ #13 (Spec 010)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` + `mapHudAccessibility.spec.tsx` + auditoria `<= 200` linhas | **Spec 010 (Concluída)** |
 
 ### Onda 4 — Dinamização de Dados Hardcoded e Produção (Seção 3: `#16` a `#19`)
 
@@ -284,7 +263,7 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 
 ---
 
-### Histórico de Specs Concluídas (`Spec 001` a `Spec 009`)
+### Histórico de Specs Concluídas (`Spec 001` a `Spec 010`)
 
 | Spec | Título / Foco Entregue | Impacto Registrado no `TECH_DEBT.md` | Status |
 | :--- | :--- | :--- | :---: |
@@ -297,12 +276,12 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 | **Spec 007** | Correção dos Bugs de Frontend (Dia Dinâmico, Simulador e Nós do CRUD) | Concluiu os itens `#05` e `#06` da Onda 1 (`4.1`, `4.3` e propagação temporal de `4.2`), criou `utils/timezone.ts`, `blockAnchors.ts`, `dynamicSpatialPlacement.ts` e 4 novas suítes Vitest (`<= 198` linhas). | ✅ CONCLUÍDA |
 | **Spec 008** | Decomposição de `OperationService`, `CrudService` e `ScheduleService` (`<= 200` Linhas) e Camada de Repositórios | Concluiu os itens `#07` e `#08` da Onda 2 e o furo de camadas da Seção `1.1` (`OperationService.ts` `512 -> 58`, `CrudService.ts` `362 -> 103`, `ScheduleService.ts` `350 -> 37`), extraiu 13 submódulos (`<= 187` linhas), 6 repositórios (`<= 163` linhas) com zero `prisma.*` em `services/**` e 2 suítes unitárias isoladas (`<= 192` linhas). | ✅ CONCLUÍDA |
 | **Spec 009** | Decomposição de Páginas, Contextos e Hooks Acima de 200 Linhas no Frontend e Desacoplamento de Apresentação | Zerou os arquivos `> 200` linhas no repositório (`#09`–`#12`: `OperationsAdminPage.tsx` `677 -> 67`, `mapConfig.ts` `445 -> 10`, `AgendaPage.tsx` `382 -> 103`, `useMapPanZoom.ts` `370 -> 184`, `AuthContext.tsx` `349 -> 125`, `types/api.ts` `338 -> 5`, `App.tsx` `304 -> 90`, `services/api.ts` `300 -> 30`), criou `occupancyPresentation.ts` (`154`) e `mapSearchAndGuideUtils.ts` (`164`), eliminou `@deprecated` e `getDefaultInitialTimestamp()` (`4.2`), e adicionou 3 suítes Vitest (`<= 177` linhas). | ✅ CONCLUÍDA |
+| **Spec 010** | Responsividade Mobile-First, Proteção de Câmera, Touch UI e HUD sem Colisões | Concluiu toda a Onda 3 (`#13`–`#15` e Seções `2.1`–`2.7`): `100dvh`/`dvh`, proteção de câmera contra teclado virtual (`shouldRecenterOnViewportResize`), supressão de tooltip em touch (`mapRouteAndTouchUtils.ts` `130`), *bounding box* dinâmico de rotas, Bottom Sheet retrátil (`MapRoomDetailsCard.tsx` `193 -> 112` + `MapRoomDetailsContent.tsx` `138`), legenda sob demanda (`MapStatusLegend.tsx` `93`), alvos `>= 44x44px`, abas mobile em `AppOverlayDialog.tsx` (`195`), descoberta `*.spec.{ts,tsx}` no Vitest e 2 suítes (`mapResponsiveAndCamera.spec.ts` `176`, `mapHudAccessibility.spec.tsx` `183`), mantendo 100% dos arquivos `<= 200` linhas. | ✅ CONCLUÍDA |
 
 ---
 
-### Mapa de Agrupamento Sugerido para as Próximas Specs (`Spec 010` a `Spec 011`)
+### Mapa de Agrupamento Sugerido para as Próximas Specs (`Spec 011`)
 
 | Spec Futura | Onda | Camada / Worktree | Itens da Fila | Foco Principal | Dependência de Execução |
 | :--- | :---: | :--- | :---: | :--- | :--- |
-| **Spec 010** | Onda 3 | `[FRONTEND]` | `#13`, `#14`, `#15` | Responsividade Mobile-First (`100dvh`, teclado virtual, touch tooltip, bounding box de rotas, HUD mobile e alvos `>= 44px`) | Pronta para execução (após Spec 009) |
-| **Spec 011** | Onda 4 | `[BACKEND]` + `[FRONTEND]` (fatiados) | `#16` `[FE]`, `#17` `[BE]`, `#18` `[BE]` (remanescente), `#19` `[FE]` | Dinamização de turmas/turnos/vigências/env e persistência + consumo de coordenadas espaciais (`mapPosition` e 11 pontos físicos) do banco | `#17`/`#18` prontos (após Spec 008); `#16` pronto (após Spec 009); `#19` após `#18` |
+| **Spec 011** | Onda 4 | `[BACKEND]` + `[FRONTEND]` (fatiados) | `#16` `[FE]`, `#17` `[BE]`, `#18` `[BE]` (remanescente), `#19` `[FE]` | Dinamização de turmas/turnos/vigências/env e persistência + consumo de coordenadas espaciais (`mapPosition` e 11 pontos físicos) do banco | `#17`/`#18` prontos (após Spec 008); `#16` pronto (após Spec 009/010); `#19` após `#18` |

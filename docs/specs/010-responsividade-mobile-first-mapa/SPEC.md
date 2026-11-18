@@ -1,6 +1,6 @@
 # SPEC 010 — Responsividade Mobile-First, Proteção de Câmera, Touch UI e HUD sem Colisões
 
-- **Status:** APROVADA
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Agente Planejador (Spec Architect) — Onda 3 (`auto-tech-debt-loop` + `spec-driven-workflow`)
 - **Débitos Alvo (`TECH_DEBT.md`):** Seção 2.1, Seção 2.2, Seção 2.3, Seção 2.4, Seção 2.5, Seção 2.6, Seção 2.7, Fila #13, Fila #14, Fila #15
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)
