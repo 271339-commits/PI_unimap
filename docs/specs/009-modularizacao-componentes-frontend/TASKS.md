@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [FRONTEND] Fatiar `types/api.ts` em Módulos de Domínio (`<= 200` Linhas) (`#11`)
+### [x] T01 — [FRONTEND] Fatiar `types/api.ts` em Módulos de Domínio (`<= 200` Linhas) (`#11`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-03, CA-06
 - **Arquivos permitidos:**
