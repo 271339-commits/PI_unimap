@@ -25,7 +25,15 @@ export function evaluateEnvironmentAllocationAvailability(
     return { available: false, reason: 'Ambiente de destino não encontrado.' };
   }
 
-  // RN06: Ambiente INACTIVE não participa de alocações operacionais
+  // RN06: Bloco ou ambiente INACTIVE não participa de alocações operacionais
+  if (!env.floor.block.isActive) {
+    return {
+      available: false,
+      reason: `A sala ${env.code} (${env.name}) pertence a um bloco inativo (${env.floor.block.name}) e está indisponível administrativamente (RN06).`,
+      environment: env,
+    };
+  }
+
   if (!env.isActive) {
     return {
       available: false,

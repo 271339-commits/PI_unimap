@@ -39,7 +39,7 @@ function buildEvaluatedEnvironment(
 
 /**
  * Avalia um único ambiente aplicando estritamente os 6 níveis de precedência (RN12 / Apêndice A):
- * 1. !environment.isActive -> INACTIVE
+ * 1. !environment.isActive || !environment.floor.block.isActive -> INACTIVE
  * 2. Impedimento ativo UNUSABLE -> UNUSABLE
  * 3. Impedimento ativo BLOCKED -> BLOCKED + impedimento e alteração de saída
  * 4. Transferência recebida ativa no horário (ROOM_TRANSFER) -> OCCUPIED + activeChange
@@ -59,7 +59,7 @@ export function evaluateEnvironmentPrecedence(
     name: env.name,
     type: env.type,
     capacity: env.capacity,
-    isActive: env.isActive,
+    isActive: env.isActive && env.floor.block.isActive,
     block: {
       id: env.floor.block.id,
       code: env.floor.block.code,
@@ -75,8 +75,8 @@ export function evaluateEnvironmentPrecedence(
 
   const nextScheduledOccupation = computeNextScheduledOccupation(env, spParts);
 
-  // NÍVEL 1: Ambiente desativado administrativamente (RN06, US32)
-  if (!env.isActive) {
+  // NÍVEL 1: Ambiente ou bloco desativado administrativamente (RN06, US32)
+  if (!env.isActive || !env.floor.block.isActive) {
     return buildEvaluatedEnvironment(baseInfo, 'INACTIVE', {
       precedenceLevel: 1,
       currentOccupation: null,

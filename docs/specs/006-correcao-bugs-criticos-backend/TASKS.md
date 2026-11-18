@@ -26,7 +26,7 @@
 
 ---
 
-### [ ] T02 — [BACKEND] Respeitar `Block.isActive` no Motor de Precedência e Alocação (`#02` / `4.5` — Parte 1)
+### [x] T02 — [BACKEND] Respeitar `Block.isActive` no Motor de Precedência e Alocação (`#02` / `4.5` — Parte 1)
 - **Depende de:** T01
 - **CAs atendidos:** CA-02
 - **Arquivos permitidos:**

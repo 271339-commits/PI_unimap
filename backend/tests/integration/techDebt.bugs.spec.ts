@@ -151,20 +151,22 @@ describe('Diagnóstico de Bugs Latentes TECH_DEBT.md Seção 4 (CA-10)', () => {
     expect(schedRes.body.error.message).toContain('RN05');
   });
 
-  it('[Bug 4.5] inativação de bloco (Block.isActive = false) é ignorada pelo OccupancyEngineService', async () => {
+  it('[Bug 4.5] inativação de bloco (Block.isActive = false) propaga INACTIVE na Sala 305 e restaura FREE ao reativar', async () => {
     tracker.trackAuditEntity(block3Id);
-    await crudService.toggleBlockActive(block3Id, false, adminUserId);
+    const find305 = async () => {
+      const res = await request(app).get('/api/v1/environments/occupancy').query({ at: '2026-11-16T19:30:00.000-03:00', blockCode: '3' });
+      expect(res.status).toBe(200);
+      return (res.body.environments as Array<{ code: string; status: string; precedenceLevel: number; hexColor: string; isActive: boolean }>).find((e) => e.code === '305');
+    };
 
+    await crudService.toggleBlockActive(block3Id, false, adminUserId);
     try {
-      const occRes = await request(app)
-        .get('/api/v1/environments/occupancy')
-        .query({ at: '2026-11-16T19:30:00.000-03:00', blockCode: '3' });
-      expect(occRes.status).toBe(200);
-      const env305 = (occRes.body.environments as Array<{ code: string; status: string }>).find((e) => e.code === '305');
-      expect(env305?.status).toBe('FREE');
+      expect(await find305()).toMatchObject({ status: 'INACTIVE', precedenceLevel: 1, hexColor: '#6b7280', isActive: false });
     } finally {
       await crudService.toggleBlockActive(block3Id, true, adminUserId);
     }
+
+    expect(await find305()).toMatchObject({ status: 'FREE', precedenceLevel: 6, isActive: true });
   });
 
   it('[Bug 4.6] mapeia erros Prisma P2025 (404 RECORD_NOT_FOUND) e P2003 (400 FOREIGN_KEY_VIOLATION) no errorHandler', async () => {
