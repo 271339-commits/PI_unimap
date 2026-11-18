@@ -159,7 +159,7 @@
 
 ---
 
-### [ ] T08 — [FRONTEND] Adicionar Suítes Regressivas Complementares da Spec 007 e Auditar Limite de Linhas e Build (`#05`, `#06`)
+### [x] T08 — [FRONTEND] Adicionar Suítes Regressivas Complementares da Spec 007 e Auditar Limite de Linhas e Build (`#05`, `#06`)
 - **Depende de:** T03, T04, T07
 - **CAs atendidos:** CA-01, CA-02, CA-03, CA-04, CA-05
 - **Arquivos permitidos:**
