@@ -94,7 +94,7 @@
 
 ---
 
-### [ ] T05 — [FRONTEND] Implementar Bottom Sheet Retrátil, Legenda Mobile sob Demanda e HUD sem Colisões (`#15` / `2.2`, `2.5`, `2.6`)
+### [x] T05 — [FRONTEND] Implementar Bottom Sheet Retrátil, Legenda Mobile sob Demanda e HUD sem Colisões (`#15` / `2.2`, `2.5`, `2.6`)
 - **Depende de:** T01, T04
 - **CAs atendidos:** CA-01, CA-05, CA-06, CA-07
 - **Arquivos permitidos:**

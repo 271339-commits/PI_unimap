@@ -137,6 +137,7 @@ export const MapPage: React.FC<MapPageProps> = ({
         <MapStudentGuideCard
           studentSmartGuide={studentSmartGuide}
           studentClassGroup={studentClassGroup}
+          hasSelectedRoom={Boolean(selectedNode)}
           onFocusRoom={handleFocusAndSelectNode}
           onTraceRouteToRoom={(code) => {
             setSelectedRoomCode(code);
@@ -148,6 +149,7 @@ export const MapPage: React.FC<MapPageProps> = ({
 
       {/* 4. CONTROLES DE ZOOM E CENTRALIZAÇÃO */}
       <MapZoomControls
+        hasSelectedRoom={Boolean(selectedNode)}
         onZoomIn={() => mapRef.current?.zoomIn()}
         onZoomOut={() => mapRef.current?.zoomOut()}
         onRecenter={() => mapRef.current?.recenterCampus()}
@@ -178,7 +180,7 @@ export const MapPage: React.FC<MapPageProps> = ({
       />
 
       {/* 6. LEGENDA FLUTUANTE */}
-      <MapStatusLegend />
+      <MapStatusLegend hasSelectedRoom={Boolean(selectedNode)} />
     </div>
   );
 };

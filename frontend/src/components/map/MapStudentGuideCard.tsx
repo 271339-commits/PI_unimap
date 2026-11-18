@@ -11,6 +11,7 @@ import { StudentSmartGuideInfo } from './useMapSearchAndGuide';
 interface MapStudentGuideCardProps {
   studentSmartGuide: StudentSmartGuideInfo;
   studentClassGroup: string;
+  hasSelectedRoom?: boolean;
   onFocusRoom: (code: string) => void;
   onTraceRouteToRoom: (code: string) => void;
 }
@@ -18,6 +19,7 @@ interface MapStudentGuideCardProps {
 export const MapStudentGuideCard: React.FC<MapStudentGuideCardProps> = ({
   studentSmartGuide,
   studentClassGroup,
+  hasSelectedRoom = false,
   onFocusRoom,
   onTraceRouteToRoom,
 }) => {
@@ -27,7 +29,9 @@ export const MapStudentGuideCard: React.FC<MapStudentGuideCardProps> = ({
   return (
     <aside
       aria-label="Aviso de Aula da Sua Turma"
-      className="fixed top-28 right-4 md:right-6 z-30 w-80 max-w-[calc(100vw-2rem)] pointer-events-auto"
+      className={`fixed top-48 sm:top-[9.25rem] right-3 md:right-6 left-3 sm:left-auto sm:w-80 z-30 pointer-events-auto ${
+        hasSelectedRoom ? 'hidden md:block' : 'block'
+      }`}
     >
       <div className="bg-slate-900/90 backdrop-blur-xl border border-sky-500/40 shadow-2xl rounded-2xl p-3.5 text-xs text-slate-200">
         <div className="flex items-center justify-between gap-2">
@@ -43,12 +47,13 @@ export const MapStudentGuideCard: React.FC<MapStudentGuideCardProps> = ({
           <button
             type="button"
             onClick={() => setIsStudentToastMinimized((prev) => !prev)}
+            aria-expanded={!isStudentToastMinimized}
             aria-label={
               isStudentToastMinimized
                 ? 'Expandir aviso de aula'
                 : 'Minimizar aviso de aula'
             }
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition shrink-0"
           >
             {isStudentToastMinimized ? (
               <ChevronDown className="w-4 h-4" aria-hidden="true" />
@@ -104,7 +109,7 @@ export const MapStudentGuideCard: React.FC<MapStudentGuideCardProps> = ({
               <button
                 type="button"
                 onClick={() => onFocusRoom(studentSmartGuide.environment.code)}
-                className="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition"
+                className="flex-1 min-h-[44px] min-w-[44px] bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition"
               >
                 <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
                 Focar Sala {studentSmartGuide.environment.code}
@@ -114,7 +119,7 @@ export const MapStudentGuideCard: React.FC<MapStudentGuideCardProps> = ({
                 onClick={() =>
                   onTraceRouteToRoom(studentSmartGuide.environment.code)
                 }
-                className="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold py-2 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1 transition"
+                className="min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1 transition"
               >
                 <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
                 Rota
