@@ -107,7 +107,7 @@
 
 ---
 
-### [ ] T06 — [BACKEND] Extrair `infrastructureCrudService.ts`, `academicCrudService.ts` e `crud/index.ts` (`#08`)
+### [x] T06 — [BACKEND] Extrair `infrastructureCrudService.ts`, `academicCrudService.ts` e `crud/index.ts` (`#08`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-01, CA-03, CA-06
 - **Arquivos permitidos:**
