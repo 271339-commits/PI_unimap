@@ -60,7 +60,7 @@
 
 ---
 
-### [ ] T04 — [BACKEND] Diferenciar `allocationMode` (`OPERATIONAL_TRANSFER` vs `OFFICIAL_SCHEDULE`) nos Contratos e Validador (`#03` / `4.4` — Parte 1)
+### [x] T04 — [BACKEND] Diferenciar `allocationMode` (`OPERATIONAL_TRANSFER` vs `OFFICIAL_SCHEDULE`) nos Contratos e Validador (`#03` / `4.4` — Parte 1)
 - **Depende de:** T02
 - **CAs atendidos:** CA-03
 - **Arquivos permitidos:**

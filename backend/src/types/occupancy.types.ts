@@ -160,6 +160,8 @@ export interface AllocationAvailabilityParams {
   startsAt: Date;
   endsAt: Date;
   ignoreScheduleId?: string;
+  allocationMode?: 'OPERATIONAL_TRANSFER' | 'OFFICIAL_SCHEDULE';
+  referenceAt?: Date;
 }
 
 export interface AllocationAvailabilityResult {

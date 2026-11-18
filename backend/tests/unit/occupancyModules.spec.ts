@@ -15,9 +15,13 @@ import {
   buildImpedimentFixture,
   buildOfficialScheduleFixture,
   buildUnifioBaseRoom,
+  UNIFIO_BLOCKS,
   UNIFIO_CLASS_GROUPS,
+  UNIFIO_FLOORS,
   UNIFIO_PROFESSORS,
   UNIFIO_SUBJECTS,
+  UNIFIO_VALID_FROM,
+  UNIFIO_VALID_UNTIL,
 } from '../helpers/unifioFixtures';
 
 const MONDAY_SLOT_1 = extractSaoPauloParts('2026-11-09T19:30:00.000-03:00');
@@ -150,5 +154,24 @@ describe('Submódulos do Motor de Ocupação (occupancy/*)', () => {
 
     const free102 = buildUnifioBaseRoom('102');
     expect(evaluateEnvironmentAllocationAvailability(free102, slotParams)).toEqual({ available: true, environment: free102 });
+  });
+
+  it('evaluateEnvironmentAllocationAvailability diferencia OFFICIAL_SCHEDULE e bloqueia Block.isActive = false (CA-02, CA-03)', () => {
+    const semParams = { dayOfWeek: 4, startTime: '19:15', endTime: '20:55', startsAt: UNIFIO_VALID_FROM, endsAt: UNIFIO_VALID_UNTIL, allocationMode: 'OFFICIAL_SCHEDULE' as const };
+    const inactiveBlock208 = buildUnifioBaseRoom('208', {
+      floor: { ...UNIFIO_FLOORS.floor2_0, block: { ...UNIFIO_BLOCKS.block2, isActive: false } },
+    });
+    expect(evaluateEnvironmentAllocationAvailability(inactiveBlock208, semParams)).toMatchObject({ available: false, reason: expect.stringContaining('RN06') });
+
+    const twoDayImp = buildImpedimentFixture({ id: 'imp-2d', environmentId: 'env-725', severity: ImpedimentSeverity.BLOCKED, reason: 'Manutenção 2 dias', startsAt: new Date('2026-11-16T08:00:00.000-03:00'), endsAt: new Date('2026-11-18T22:50:00.000-03:00') });
+    const roomWithTwoDay = buildUnifioBaseRoom('725', { impediments: [twoDayImp] });
+    expect(evaluateEnvironmentAllocationAvailability(roomWithTwoDay, semParams).available).toBe(true);
+    expect(evaluateEnvironmentAllocationAvailability(roomWithTwoDay, { ...semParams, allocationMode: 'OPERATIONAL_TRANSFER' })).toMatchObject({ available: false, reason: expect.stringContaining('RN05') });
+
+    const fullSpanImp = buildImpedimentFixture({ id: 'imp-full', environmentId: 'env-725', severity: ImpedimentSeverity.BLOCKED, reason: 'Obra anual', startsAt: UNIFIO_VALID_FROM, endsAt: UNIFIO_VALID_UNTIL });
+    expect(evaluateEnvironmentAllocationAvailability(buildUnifioBaseRoom('725', { impediments: [fullSpanImp] }), semParams)).toMatchObject({ available: false, reason: expect.stringContaining('RN05') });
+
+    const indefiniteImp = buildImpedimentFixture({ id: 'imp-inf', environmentId: 'env-725', severity: ImpedimentSeverity.UNUSABLE, reason: 'Interdição estrutural', startsAt: new Date('2026-11-16T08:00:00.000-03:00'), endsAt: null });
+    expect(evaluateEnvironmentAllocationAvailability(buildUnifioBaseRoom('725', { impediments: [indefiniteImp] }), semParams)).toMatchObject({ available: false, reason: expect.stringContaining('RN07') });
   });
 });

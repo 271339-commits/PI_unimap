@@ -14,6 +14,28 @@ type PureAllocationParams = Omit<AllocationAvailabilityParams, 'environmentId'> 
 };
 
 /**
+ * Avalia se um impedimento ativo bloqueia a alocação conforme o modo:
+ * - OPERATIONAL_TRANSFER (padrão): bloqueia qualquer sobreposição no período (RN05/RN07);
+ * - OFFICIAL_SCHEDULE: bloqueia apenas impedimentos indefinidos (endsAt === null) que
+ *   iniciem até o fim da grade ou interdições finitas que cubram 100% da vigência.
+ */
+function doesImpedimentBlockAllocation(
+  imp: EnvironmentWithOccupancyRelations['impediments'][number],
+  params: PureAllocationParams
+): boolean {
+  if (imp.releasedAt !== null) return false;
+
+  if (params.allocationMode === 'OFFICIAL_SCHEDULE') {
+    if (imp.endsAt === null) {
+      return imp.startsAt <= params.endsAt;
+    }
+    return imp.startsAt <= params.startsAt && imp.endsAt >= params.endsAt;
+  }
+
+  return imp.startsAt <= params.endsAt && (imp.endsAt === null || imp.endsAt >= params.startsAt);
+}
+
+/**
  * Função pura que valida disponibilidade de um ambiente já carregado contra
  * RN06 (INACTIVE), RN05/RN07 (impedimentos) e RN10 (grade oficial e transferências).
  */
@@ -43,11 +65,9 @@ export function evaluateEnvironmentAllocationAvailability(
   }
 
   // RN05 e RN07: Ambiente BLOCKED ou UNUSABLE não pode receber alocação ou transferência no período
-  const conflictingImpediment = env.impediments.find((imp) => {
-    if (imp.releasedAt !== null) return false;
-    const impEnd = imp.endsAt ?? new Date('2099-12-31T23:59:59.000Z');
-    return imp.startsAt <= params.endsAt && impEnd >= params.startsAt;
-  });
+  const conflictingImpediment = env.impediments.find((imp) =>
+    doesImpedimentBlockAllocation(imp, params)
+  );
 
   if (conflictingImpediment) {
     const severityLabel =
