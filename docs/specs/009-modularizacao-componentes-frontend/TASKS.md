@@ -188,7 +188,7 @@
 
 ---
 
-### [ ] T10 — [FRONTEND] Migrar Nós Espaciais e Componentes de Mapa para `occupancyPresentation.ts` (`#12`)
+### [x] T10 — [FRONTEND] Migrar Nós Espaciais e Componentes de Mapa para `occupancyPresentation.ts` (`#12`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-04, CA-06
 - **Arquivos permitidos:**

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRightLeft, Unlock } from 'lucide-react';
 import { EvaluatedEnvironmentDTO } from '../../types/api';
+import { formatOperationalChangeNotice } from '../../utils/occupancyPresentation';
 
 interface MapRoomChangesAccordionProps {
   selectedEnv: EvaluatedEnvironmentDTO;
@@ -47,7 +48,7 @@ export const MapRoomChangesAccordion: React.FC<
         {selectedEnv.activeChange && (
           <div className="space-y-1.5">
             <p className="font-semibold text-amber-100 leading-relaxed">
-              {selectedEnv.activeChange.formattedNotice}
+              {formatOperationalChangeNotice(selectedEnv.activeChange)}
             </p>
             <div className="flex items-center gap-2 pt-1">
               {selectedEnv.code ===

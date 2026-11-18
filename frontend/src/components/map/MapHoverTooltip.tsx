@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { SpatialLandmarkInfo } from '../../constants/mapConfig';
+import { formatOperationalChangeNotice } from '../../utils/occupancyPresentation';
 import { HoveredRoomInfo } from './useMapPanZoom';
 
 interface MapHoverTooltipProps {
@@ -84,7 +85,11 @@ export const MapHoverTooltip: React.FC<MapHoverTooltipProps> = ({
               className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <span>{hoveredNode.evaluatedEnv.activeChange.formattedNotice}</span>
+            <span>
+              {formatOperationalChangeNotice(
+                hoveredNode.evaluatedEnv.activeChange
+              )}
+            </span>
           </div>
         )}
 

@@ -1,4 +1,5 @@
 import { EvaluatedEnvironmentDTO } from '../../types/api';
+import { getEnvironmentStatusPresentation } from '../../utils/occupancyPresentation';
 import { findBlockAnchorByCode, SafeLocalBounds } from './blockAnchors';
 import { SpatialLandmarkInfo, toWorldCoords } from './spatialTypes';
 
@@ -145,6 +146,8 @@ export function buildDynamicSpatialLandmark(
         [1680, blockOrigin[1]],
       ];
 
+  const statusStyle = getEnvironmentStatusPresentation(env.status);
+
   return {
     id: env.id,
     code: env.code,
@@ -156,8 +159,8 @@ export function buildDynamicSpatialLandmark(
     floorName: env.floor.name,
     isAcademicBackendRoom: true,
     status: env.status,
-    statusLabel: env.statusLabel,
-    hexColor: env.hexColor,
+    statusLabel: statusStyle.statusLabel,
+    hexColor: statusStyle.hexColor,
     subjectName: presentation.subjectName,
     professorName: presentation.professorName,
     classGroupName: presentation.classGroupName,
