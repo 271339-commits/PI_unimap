@@ -51,7 +51,7 @@
 
 ---
 
-### [ ] T03 — [FRONTEND] Suprimir `MapHoverTooltip` em Dispositivos Touch e `pointer: coarse` (`#14` / `2.3`)
+### [x] T03 — [FRONTEND] Suprimir `MapHoverTooltip` em Dispositivos Touch e `pointer: coarse` (`#14` / `2.3`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-03, CA-07
 - **Arquivos permitidos:**

@@ -7,6 +7,7 @@ import {
   SpatialLandmarkInfo,
   toWorldCoords,
 } from '../constants/mapConfig';
+import { shouldSuppressMapHover } from './map/mapRouteAndTouchUtils';
 import { HoveredRoomInfo, useMapPanZoom } from './map/useMapPanZoom';
 import { MapSvgDefs } from './map/MapSvgDefs';
 import { MapBaseTerrainLayer } from './map/MapBaseTerrainLayer';
@@ -26,30 +27,17 @@ interface CampusMap2DProps {
   activeRouteTargetCode: string | null;
 }
 
-export const CampusMap2D = React.forwardRef<
-  CampusMap2DHandle,
-  CampusMap2DProps
->(
+export const CampusMap2D = React.forwardRef<CampusMap2DHandle, CampusMap2DProps>(
   (
     {
-      environments,
-      selectedRoomCode,
-      onSelectRoom,
-      studentTargetRoomCode,
-      activeFilter,
-      highlightedSearchCodes,
-      activeRouteTargetCode,
+      environments, selectedRoomCode, onSelectRoom,
+      studentTargetRoomCode, activeFilter, highlightedSearchCodes, activeRouteTargetCode,
     },
     ref
   ) => {
-    const [hoveredInfo, setHoveredInfo] = useState<HoveredRoomInfo | null>(
-      null
-    );
+    const [hoveredInfo, setHoveredInfo] = useState<HoveredRoomInfo | null>(null);
 
-    const spatialNodes = useMemo(
-      () => buildSpatialNodes(environments),
-      [environments]
-    );
+    const spatialNodes = useMemo(() => buildSpatialNodes(environments), [environments]);
 
     const nodeByCode = useMemo(() => {
       const m = new Map<string, SpatialLandmarkInfo>();
@@ -59,7 +47,7 @@ export const CampusMap2D = React.forwardRef<
       return m;
     }, [spatialNodes]);
 
-    const { containerRef, viewportRef, transformRef, focusNode } =
+    const { containerRef, viewportRef, transformRef, lastTouchAtRef, focusNode } =
       useMapPanZoom({
         ref,
         spatialNodes,
@@ -93,6 +81,7 @@ export const CampusMap2D = React.forwardRef<
         if (transformRef.current.dragMoved) return;
         const node = nodeByCode.get(code);
         if (!node) return;
+        setHoveredInfo(null);
         focusNode(code);
         onSelectRoom(code, node);
       },
@@ -101,6 +90,10 @@ export const CampusMap2D = React.forwardRef<
 
     const handleBolinhaMouseEnter = useCallback(
       (code: string) => {
+        if (shouldSuppressMapHover(lastTouchAtRef.current)) {
+          setHoveredInfo(null);
+          return;
+        }
         const node = nodeByCode.get(code);
         if (!node) return;
         const { translateX, translateY, scale } = transformRef.current;
@@ -108,7 +101,7 @@ export const CampusMap2D = React.forwardRef<
         const screenY = translateY + node.targetY * scale;
         setHoveredInfo({ code, screenX, screenY });
       },
-      [nodeByCode, transformRef]
+      [lastTouchAtRef, nodeByCode, transformRef]
     );
 
     const handleBolinhaMouseLeave = useCallback((code: string) => {

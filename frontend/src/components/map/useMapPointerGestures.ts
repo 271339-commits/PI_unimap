@@ -12,6 +12,7 @@ interface UseMapPointerGesturesParams {
   viewportRef: RefObject<SVGGElement | null>;
   transformRef: MutableRefObject<MapTransformState>;
   pendingFocusRef: MutableRefObject<string | null>;
+  lastTouchAtRef: MutableRefObject<number>;
   applyTransform: (smooth?: boolean) => void;
   zoomByFactor: (factor: number, clientX?: number, clientY?: number, smooth?: boolean) => void;
   setHoveredInfo: Dispatch<SetStateAction<HoveredRoomInfo | null>>;
@@ -51,6 +52,7 @@ export function useMapPointerGestures({
   viewportRef,
   transformRef,
   pendingFocusRef,
+  lastTouchAtRef,
   applyTransform,
   zoomByFactor,
   setHoveredInfo,
@@ -88,6 +90,7 @@ export function useMapPointerGestures({
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      lastTouchAtRef.current = Date.now();
       setHoveredInfo(null);
       const transform = transformRef.current;
       if (e.touches.length === 1) {
@@ -155,6 +158,7 @@ export function useMapPointerGestures({
     viewportRef,
     transformRef,
     pendingFocusRef,
+    lastTouchAtRef,
     applyTransform,
     zoomByFactor,
     setHoveredInfo,

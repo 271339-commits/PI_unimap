@@ -33,7 +33,7 @@ export const MapHoverTooltip: React.FC<MapHoverTooltipProps> = ({
         )}px`,
         top: `${Math.max(hoveredInfo.screenY - 22, 80)}px`,
       }}
-      className="fixed -translate-x-1/2 -translate-y-full z-50 w-72 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 p-3.5 shadow-2xl text-xs text-slate-200 pointer-events-none transition-all duration-150"
+      className="map-hover-tooltip fixed -translate-x-1/2 -translate-y-full z-50 w-72 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 p-3.5 shadow-2xl text-xs text-slate-200 pointer-events-none transition-all duration-150"
     >
       <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2">
         <div>

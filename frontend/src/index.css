@@ -92,3 +92,9 @@ details > summary::-webkit-details-marker {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media (pointer: coarse), (hover: none) {
+  .map-hover-tooltip {
+    display: none !important;
+  }
+}

@@ -35,8 +35,8 @@ export const MapRoomNode: React.FC<MapRoomNodeProps> = ({
       id={`room-${node.code}`}
       transform={`translate(${lx}, ${ly})`}
       onClick={(e) => onClick(e, node.code)}
-      onMouseEnter={() => onMouseEnter(node.code)}
-      onMouseLeave={() => onMouseLeave(node.code)}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onMouseEnter(node.code); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') onMouseLeave(node.code); }}
       style={{
         opacity: isVisible ? 1 : 0.2,
         filter: isVisible ? 'none' : 'grayscale(85%)',

@@ -49,6 +49,7 @@ export function useMapPanZoom({
   const viewportRef = useRef<SVGGElement | null>(null);
   const pendingFocusRef = useRef<string | null>(null);
   const lastViewportWidthRef = useRef<number | null>(null);
+  const lastTouchAtRef = useRef<number>(0);
   const transformRef = useRef<MapTransformState>(createInitialMapTransformState());
 
   const applyTransform = useCallback((smooth = false) => {
@@ -183,10 +184,11 @@ export function useMapPanZoom({
     viewportRef,
     transformRef,
     pendingFocusRef,
+    lastTouchAtRef,
     applyTransform,
     zoomByFactor,
     setHoveredInfo,
   });
 
-  return { containerRef, viewportRef, transformRef, focusNode };
+  return { containerRef, viewportRef, transformRef, lastTouchAtRef, focusNode };
 }
