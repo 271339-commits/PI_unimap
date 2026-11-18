@@ -7,6 +7,7 @@ import {
   FloatingOverlayTab, MapFloatingHeader, MapRoomDetailsCard,
   MapStatusLegend, MapStudentGuideCard, MapZoomControls, useMapSearchAndGuide,
 } from '../components/map';
+import { findStudentTargetRoomCode } from '../components/map/mapSearchAndGuideUtils';
 
 export type { FloatingOverlayTab };
 
@@ -67,11 +68,9 @@ export const MapPage: React.FC<MapPageProps> = ({
 
   const handleSelectStudentTerm = (term: string) => {
     setStudentClassGroup(term);
-    const matchEnv =
-      allEvaluatedEnvironments.find((e) => e.currentOccupation?.classGroupName === term) ||
-      allEvaluatedEnvironments.find((e) => e.nextScheduledOccupation?.classGroupName === term);
-    if (matchEnv) {
-      handleFocusAndSelectNode(matchEnv.code);
+    const targetRoomCode = findStudentTargetRoomCode(allEvaluatedEnvironments, term);
+    if (targetRoomCode) {
+      handleFocusAndSelectNode(targetRoomCode);
     }
   };
 

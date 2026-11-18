@@ -14,9 +14,6 @@ function makeEnvDto(overrides: Partial<EvaluatedEnvironmentDTO> & { code: string
     floor: { id: 'flr-2-0', level: 0, name: 'Térreo (Central 02)' },
     mapPosition: { block: 2, slot: 1 },
     status: 'FREE',
-    statusLabel: 'Livre',
-    visualColor: 'GREEN',
-    hexColor: '#22c55e',
     precedenceLevel: 6,
     currentOccupation: null,
     activeChange: null,
@@ -51,9 +48,6 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
       code: '725',
       name: 'Sala de Aula 725 | Central 07',
       status: 'OCCUPIED',
-      statusLabel: 'Ocupado',
-      visualColor: 'BLUE',
-      hexColor: '#3b82f6',
       precedenceLevel: 5,
       currentOccupation: {
         scheduleId: 'sch-725',
@@ -88,9 +82,6 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
       code: '208',
       name: 'Sala de Aula 208 | Central 02',
       status: 'BLOCKED',
-      statusLabel: 'Impedido',
-      visualColor: 'YELLOW',
-      hexColor: '#eab308',
       precedenceLevel: 3,
       activeImpediment: { id: 'imp-208', severity: 'BLOCKED', reason: 'Manutenção no projetor', startsAt: '2026-11-09T00:00:00.000Z', endsAt: null, createdByName: 'Coordenação Engenharia de Software' },
       activeChange: {
@@ -110,7 +101,6 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
         endTime: '20:55',
         startsAt: '2026-11-09T00:00:00.000Z',
         endsAt: '2026-11-23T00:00:00.000Z',
-        formattedNotice: 'Aula transferida da sala 208 para a sala 210.',
       },
     });
     expect(resolveLiveRoomPresentation(blockedWithTransfer208)).toEqual({
@@ -158,9 +148,9 @@ describe('Geometria Espacial 2D e Apresentação de Salas UNIFIO (CA-09)', () =>
   });
 
   it('buildSpatialNodes cruza RAW_SPATIAL_DEFINITIONS com DTOs reais, preserva fallbacks e inclui salas do CRUD (CA-04)', () => {
-    const dto208 = makeEnvDto({ code: '208', name: 'Sala de Aula 208 | Central 02', status: 'BLOCKED', statusLabel: 'Impedido', hexColor: '#eab308', precedenceLevel: 3, activeImpediment: { id: 'imp-208', severity: 'BLOCKED', reason: 'Manutenção no projetor', startsAt: '2026-11-09T00:00:00.000Z', endsAt: null, createdByName: 'Coordenação' } });
-    const dto210 = makeEnvDto({ code: '210', name: 'Sala de Aula 210 | Central 02', status: 'OCCUPIED', statusLabel: 'Ocupado', hexColor: '#3b82f6', precedenceLevel: 4 });
-    const dto725 = makeEnvDto({ code: '725', name: 'Sala de Aula 725 | Central 07', capacity: 50, status: 'OCCUPIED', statusLabel: 'Ocupado', hexColor: '#3b82f6', precedenceLevel: 5, block: { id: 'blk-7', code: '7', name: 'Bloco 7 - Central 07' }, floor: { id: 'flr-7-2', level: 2, name: '2º Andar (Central 07)' } });
+    const dto208 = makeEnvDto({ code: '208', name: 'Sala de Aula 208 | Central 02', status: 'BLOCKED', precedenceLevel: 3, activeImpediment: { id: 'imp-208', severity: 'BLOCKED', reason: 'Manutenção no projetor', startsAt: '2026-11-09T00:00:00.000Z', endsAt: null, createdByName: 'Coordenação' } });
+    const dto210 = makeEnvDto({ code: '210', name: 'Sala de Aula 210 | Central 02', status: 'OCCUPIED', precedenceLevel: 4 });
+    const dto725 = makeEnvDto({ code: '725', name: 'Sala de Aula 725 | Central 07', capacity: 50, status: 'OCCUPIED', precedenceLevel: 5, block: { id: 'blk-7', code: '7', name: 'Bloco 7 - Central 07' }, floor: { id: 'flr-7-2', level: 2, name: '2º Andar (Central 07)' } });
     const extraRoom714 = makeEnvDto({
       code: '714',
       name: 'Sala Nova 714 | Central 07',

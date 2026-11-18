@@ -7,8 +7,6 @@ export type EnvironmentPhysicalStatus =
   | 'INACTIVE'
   | 'UNUSABLE';
 
-export type VisualColorName = 'GREEN' | 'BLUE' | 'YELLOW' | 'GRAY' | 'RED';
-
 export type ImpedimentSeverity = 'BLOCKED' | 'UNUSABLE';
 
 export type OperationalChangeType = 'ROOM_TRANSFER' | 'CANCELLATION';
@@ -52,8 +50,6 @@ export interface ActiveOperationalChangeDTO {
   endTime: string;
   startsAt: string;
   endsAt: string;
-  /** @deprecated Será removido em T11; derivar aviso localmente a partir dos campos estruturados da alteração. */
-  formattedNotice: string;
 }
 
 export interface ActiveImpedimentDTO {
@@ -95,12 +91,6 @@ export interface EvaluatedEnvironmentDTO {
   };
   mapPosition: Record<string, number> | null;
   status: EnvironmentPhysicalStatus;
-  /** @deprecated Será removido em T11; derivar rótulo visual a partir de status. */
-  statusLabel: string;
-  /** @deprecated Será removido em T11; derivar cor visual a partir de status. */
-  visualColor: VisualColorName;
-  /** @deprecated Será removido em T11; derivar cor hexadecimal a partir de status. */
-  hexColor: string;
   precedenceLevel: 1 | 2 | 3 | 4 | 5 | 6;
   currentOccupation: OccupationContextDTO | null;
   activeChange: ActiveOperationalChangeDTO | null;

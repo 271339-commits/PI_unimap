@@ -212,7 +212,7 @@
 
 ---
 
-### [ ] T11 — [FRONTEND] Consolidar Busca/Guia do Estudante e Remover Campos `@deprecated` dos Tipos (`#12`)
+### [x] T11 — [FRONTEND] Consolidar Busca/Guia do Estudante e Remover Campos `@deprecated` dos Tipos (`#12`)
 - **Depende de:** T01, T08, T10
 - **CAs atendidos:** CA-04, CA-05, CA-06
 - **Arquivos permitidos:**

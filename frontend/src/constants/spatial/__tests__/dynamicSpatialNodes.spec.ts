@@ -25,9 +25,6 @@ function makeEnvDto(
     floor: floorOf('7', 1, '1º Andar (Central 07)'),
     mapPosition: null,
     status: 'FREE',
-    statusLabel: 'Livre',
-    visualColor: 'GREEN',
-    hexColor: '#22c55e',
     precedenceLevel: 6,
     currentOccupation: null,
     activeChange: null,
@@ -105,7 +102,7 @@ describe('Nós Espaciais Dinâmicos do CRUD (Spec 007 — CA-04 / CA-05)', () =>
   it('formata apresentação de sala dinâmica ocupada, impedida e com capacity: null (fallback 40 lugares)', () => {
     const occupied714 = makeEnvDto({
       code: '714', name: 'Sala Nova 714 | Central 07', capacity: null, status: 'OCCUPIED',
-      statusLabel: 'Ocupado', visualColor: 'BLUE', hexColor: '#3b82f6', precedenceLevel: 5,
+      precedenceLevel: 5,
       currentOccupation: {
         scheduleId: 'sch-714', lessonId: 'lsn-714', subjectCode: 'ES-PI6', subjectName: '[PR] Projeto Integrador VI',
         professorId: 'prof-carlos', professorName: 'Carlos Alberto Mendes', classGroupId: 'cg-6a',
@@ -117,7 +114,7 @@ describe('Nós Espaciais Dinâmicos do CRUD (Spec 007 — CA-04 / CA-05)', () =>
     });
     const blocked715 = makeEnvDto({
       code: '715', name: 'Lab. Novo 715 | Central 07', capacity: 35, status: 'BLOCKED',
-      statusLabel: 'Impedido', visualColor: 'YELLOW', hexColor: '#eab308', precedenceLevel: 3,
+      precedenceLevel: 3,
       activeImpediment: {
         id: 'imp-715', severity: 'BLOCKED', reason: 'Manutenção elétrica',
         startsAt: '2026-11-18T19:00:00-03:00', endsAt: null, createdByName: 'Coordenação Engenharia de Software',
