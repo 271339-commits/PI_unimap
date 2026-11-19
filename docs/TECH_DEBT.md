@@ -1,11 +1,11 @@
 # Auditoria de Dívida Técnica (`TECH_DEBT.md`)
 
-> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004, Spec 005, Spec 006, Spec 007, Spec 008, Spec 009 e Spec 010), dividido em cinco seções principais:
+> **Escopo deste Documento:** Mapeamento técnico e auditoria crítica verificada sobre o estado atual do repositório do **UNIFIO Occupancy System** (atualizada pós-Spec 001, Spec 002, Spec 003, Spec 004, Spec 005, Spec 006, Spec 007, Spec 008, Spec 009, Spec 010 e Spec 011), dividido em cinco seções principais:
 > 1. **Arquivos excessivamente longos (`> 200 linhas`, conforme `AGENTS.md`)** ou com mistura de regras de negócio com apresentação/infraestrutura;
 > 2. **Pontos de vulnerabilidade na responsividade** (*mobile vs. desktop*) no mapa, controles e painéis flutuantes;
 > 3. **Dados *hardcoded* (estáticos no código)** que devem ser migrados para a API e o banco de dados oficial da UNIFIO;
 > 4. **Locais onde o código pode falhar ou quebrar** (inconsistências de estado, fuso horário, erros não tratados e falhas lógicas);
-> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Roadmap de Specs (`Spec 011`)**.
+> 5. **Fila Ordenada de Execução (`#01` a `#19`) e Histórico de Specs (`Spec 001` a `Spec 011`)**.
 
 ---
 
@@ -91,11 +91,11 @@
   - `index.ts`: `28` físicas / `24` não-vazias (era `27`/`23` na Spec 002; estendido na Spec 006)
 
 ### Arquivos Ativos Acima de 200 Linhas (Auditoria Completa `.ts` / `.tsx`)
-**✅ 0 arquivos de código ativos acima de 200 linhas físicas** no repositório (`backend/src`, `backend/prisma` e `frontend/src` — 100% em conformidade com o teto de **200 linhas físicas** de `AGENTS.md` pós-Spec 010).
+**✅ 0 arquivos de código ativos acima de 200 linhas físicas** no repositório (`backend/src`, `backend/prisma` e `frontend/src` — 100% em conformidade com o teto de **200 linhas físicas** de `AGENTS.md` pós-Spec 011).
 
 | # | Arquivo | Linhas Físicas | Linhas Não-Vazias | Camada | Tipo | Severidade | Diagnóstico Arquitetural |
 | :- | :--- | :---: | :---: | :--- | :--- | :---: | :--- |
-| — | *Nenhum arquivo `.ts` ou `.tsx` ativo excede 200 linhas* | — | — | — | — | — | Todos os 8 arquivos restantes do Frontend foram decompostos na **Spec 009** e o teto de `<= 200` linhas foi preservado em todos os novos módulos/refatorações da **Spec 010** (`MapRoomDetailsCard.tsx` `193 -> 112` com `MapRoomDetailsContent.tsx` `138`, `mapRouteAndTouchUtils.ts` `130`, `CampusMap2D.tsx` `188`, `AppOverlayDialog.tsx` `195`). |
+| — | *Nenhum arquivo `.ts` ou `.tsx` ativo excede 200 linhas* | — | — | — | — | — | Todos os arquivos permanecem `<= 200` linhas físicas pós-**Spec 011** (`CrudController.ts` `191 -> 156` com `crudSchemas.ts` `65`, `infrastructureCrudService.ts` `189` com `environmentSpatialResolver.ts` `172`, `academicShifts.ts` `136`, `seedRunner.ts` `198` com `spatialPositionsCatalog.ts` `100`, `useHistoryAndCrud.ts` `197`, `OfficialScheduleAllocationForm.tsx` `191`, `MapFloatingHeader.tsx` `194`), além da remoção de 4 catálogos estáticos obsoletos. |
 
 ---
 
@@ -151,32 +151,35 @@ A aplicação utiliza um layout de **mapa em tela cheia com elementos flutuantes
 
 Para que o sistema passe de protótipo/MVP para produção integrado aos sistemas institucionais da UNIFIO, os seguintes dados devem ser dinamizados:
 
-### 3.1. Coordenadas Espaciais, Blocos e Ambientes Não-Acadêmicos
-- **Onde está fixo:** `frontend/src/constants/spatial/` (`centralBlocksRooms.ts`, `campusContextRooms.ts`, `block7Rooms.ts`, `rawSpatialCatalog.ts`), `frontend/src/constants/mapConfig.ts` (`CAMPUS_BLOCKS_CONFIG`) e `backend/src/services/crud/infrastructureCrudService.ts` (linha 141; extraído de `CrudService.ts` na Spec 008).
-- **Problema:**
-  1. A coluna `Environment.mapPosition` (`Json?`) existe no PostgreSQL, mas é ignorada pelo frontend; além disso, `infrastructureCrudService.ts:141` grava um placeholder estático `{ x: 1, y: 1, width: 1, height: 1 }` quando `mapPosition` não é informada.
-  2. **11 pontos físicos do campus** (`b1-sec`, `b3-anfiteatro`, `b3-apoio`, `b4-biblio`, `b4-402`, `b5-lab`, `b5-502`, `giovanelli`, `b6-odonto`, `b6-602`, `lasp`) estão definidos no código estático com dados simulados (`isAcademicBackendRoom: false`), sem registros correspondentes no banco de dados.
-- **Ação necessária:** Salvar os parâmetros de posicionamento SVG (`originX`, `originY`, `rotationDeg`, `localX`, `localY`, waypoints de rota) diretamente no banco de dados, expô-los via API e consumi-los dinamicamente no mapa.
+### 3.1. Coordenadas Espaciais, Blocos e Ambientes Não-Acadêmicos — ✅ RESOLVIDO (Spec 011)
+- **Onde estava fixo:** `frontend/src/constants/spatial/` (`centralBlocksRooms.ts`, `campusContextRooms.ts`, `block7Rooms.ts`, `rawSpatialCatalog.ts`), `frontend/src/constants/mapConfig.ts` (`CAMPUS_BLOCKS_CONFIG`) e `backend/src/services/crud/infrastructureCrudService.ts` (linha 141) / `infrastructure.repository.ts` (linha 116).
+- **Resolução (Spec 011 / Filas `#18` e `#19`):**
+  1. **Backend (`#18`):** Removido o placeholder `{ x: 1, y: 1, width: 1, height: 1 }` de `infrastructureCrudService.ts` (`189` físicas / `171` não-vazias) e `infrastructure.repository.ts` (`154` / `140`), criando `environmentSpatialResolver.ts` (`172` / `152`) para resolver coordenadas SVG reais sem colisão (`>= 38px`) considerando irmãos do bloco; `occupancy.types.ts` (`185` / `171`) passou a tipar `EnvironmentMapPositionDTO`; `crudSchemas.ts` (`65` / `56`) reduziu `CrudController.ts` (`191 -> 156` físicas / `142` não-vazias) aceitando `mapPosition` opcional.
+  2. **Seed PostgreSQL (`#18`):** `backend/prisma/seed/` (`spatialPositionsCatalog.ts` `100` / `84`, `infrastructureCatalog.ts` `90` / `84`, `types.ts` `140` / `126`, `seedRunner.ts` `198` / `174`, `index.ts` `6` / `6`) agora persiste os **9 blocos**, **12 andares** e **23 ambientes** (12 salas acadêmicas + 11 pontos físicos `b1-sec` a `lasp`) com coordenadas SVG reais e `routeWaypoints`.
+  3. **Frontend (`#19`):** Excluídos os 4 catálogos estáticos obsoletos (`centralBlocksRooms.ts`, `campusContextRooms.ts`, `block7Rooms.ts`, `rawSpatialCatalog.ts`); `buildSpatialNodes.ts` (`121` / `106`) e `MapBlocksLayer.tsx` (`171` / `157`) consomem `env.mapPosition` (`EnvironmentMapPosition` em `types/occupancy.ts` `133` / `123`) diretamente da API sem listas fixas `roomCodes`, validado em `spatialNodes.spec.ts` (`166`), `dynamicSpatialNodes.spec.ts` (`179`) e `mapResponsiveAndCamera.spec.ts` (`162`).
 
-### 3.2. Lista de Turmas Oficiais (`OFFICIAL_CLASS_GROUPS`) e Credenciais de Demonstração
-- **Onde está fixo:** `frontend/src/context/AuthContext.tsx` (linhas 21–31, 53–54 e 188–236), `frontend/src/components/map/MapFilterBar.tsx` (linhas 3 e 38) e `backend/prisma/seed/academicCatalog.ts` (linhas 8 e 13–23).
-- **Problema:**
-  1. A constante `OFFICIAL_CLASS_GROUPS` (`AuthContext.tsx:21-31`), consumida também em `MapFilterBar.tsx:3,38`, duplica estaticamente as **9 turmas oficiais** declaradas em `backend/prisma/seed/academicCatalog.ts:13-23` (`'2º Termo A'` a `'8º Termo'`), ignorando a listagem dinâmica já disponível em `GET /api/v1/academic/catalog` (`✅ RESOLVIDO (Spec 004)`: o comentário defasado que citava *"8 Turmas Oficiais"* foi corrigido para *"9 Turmas Oficiais"* em `backend/prisma/seed/academicCatalog.ts:8`).
-  2. O `AuthContext.tsx` mantém valores padrão pré-preenchidos (`aluno.es@unifio.edu.br` / `Unifio@2026` nas linhas 53–54) e atalhos rápidos com credenciais expostas no código do cliente (`aluno.es@unifio.edu.br`, `carlos.mendes@unifio.edu.br`, `coord.es@unifio.edu.br` nas linhas 188–236).
+### 3.2. Lista de Turmas Oficiais (`OFFICIAL_CLASS_GROUPS`) e Credenciais de Demonstração — ✅ RESOLVIDO (Spec 011)
+- **Onde estava fixo:** `frontend/src/components/auth/loginModalPresets.ts`, `frontend/src/context/AuthContext.tsx`, `frontend/src/components/auth/LoginModalDialog.tsx`, `frontend/src/components/auth/LoginCredentialsFields.tsx`, `frontend/src/components/map/MapFilterBar.tsx`, `frontend/src/components/operations/OperationsRestrictedGuard.tsx` e `frontend/src/pages/HistoryAndCrudPage.tsx`.
+- **Resolução (Spec 011 / Fila `#16`):**
+  1. Removida `OFFICIAL_CLASS_GROUPS` de `loginModalPresets.ts` (`58` / `53`), `AuthContext.tsx` (`146` / `129`) e `MapFilterBar.tsx` (`100` / `93`); `AuthProvider` consome `GET /api/v1/academic/catalog` via React Query (`['academic-catalog']`) expondo `availableClassGroups` dinamicamente ao `MapFilterBar` e `LoginCredentialsFields` (`133` / `126`).
+  2. `DEMO_LOGIN_PROFILES` e `getInitialDemoCredentials()` foram isolados sob `import.meta.env.DEV` em `loginModalPresets.ts`, botões administrativos usam rótulos neutros em `OperationsRestrictedGuard.tsx` (`33` / `31`) e `HistoryAndCrudPage.tsx` (`169` / `158`), e o bundle de produção `frontend/dist/assets/*.js` foi auditado com zero ocorrências de credenciais demo (`authAndConfigDynamic.spec.tsx` `194` / `183`).
 
-### 3.3. Horários de Turno Letivo e Presets de Simulação
-- **Onde está fixo:** `backend/src/websocket/shiftScheduler.ts` (linhas 13–30), `frontend/src/components/history-crud/historyCrudConstants.ts` (linhas 5 e 58–64) e `frontend/src/constants/mapConfig.ts`.
-- **Problema:** Os horários de transição (`19:15`, `20:55`, `21:10`, `22:50`), os slots de grade permitidos (`'19:15-20:55' | '21:10-22:50'`) e os botões do simulador estão fixos para o período noturno, desconsiderando eventuais cursos matutinos, vespertinos ou horários especiais.
+### 3.3. Horários de Turno Letivo e Presets de Simulação — ✅ RESOLVIDO (Spec 011)
+- **Onde estava fixo:** `backend/src/websocket/shiftScheduler.ts`, `frontend/src/components/history-crud/historyCrudConstants.ts` e `frontend/src/constants/map/mapCameraAndUi.ts`.
+- **Resolução (Spec 011 / Filas `#16` e `#17`):**
+  1. **Backend (`#17`):** Criado `backend/src/config/academicShifts.ts` (`136` / `119`) com schemas Zod e defaults parametrizáveis via `SHIFT_TRANSITIONS_JSON`, `SHIFT_ACTIVE_DAYS`, `ACADEMIC_SLOTS_JSON` e `SIMULATION_PRESETS_JSON`; `shiftScheduler.ts` (`74` / `63`) aceita `ShiftSchedulerOptions` e expõe `stopShiftTransitionScheduler()`; `ScheduleController.ts` (`105` / `91`) e `routes/index.ts` (`102` / `91`) expõem `GET /api/v1/schedules/config`.
+  2. **Frontend (`#16`):** `occupancyAgendaApi.ts` (`40` / `37`) expõe `fetchScheduleConfig()`; `useMapSearchAndGuide.ts` (`100` / `87`), `MapPage.tsx` (`179` / `164`), `MapFloatingHeader.tsx` (`194` / `180`) e `MapTimeSimulatorPopover.tsx` (`133` / `124`) consomem presets dinâmicos (`VITE_SIMULATION_PRESETS_JSON` / `/schedules/config`); `historyCrudConstants.ts` (`118` / `102`), `useHistoryAndCrud.ts` (`197` / `182`), `AcademicCrudTab.tsx` (`49` / `45`) e `OfficialScheduleAllocationForm.tsx` (`191` / `174`) suportam slots dinâmicos da API (`VITE_SCHEDULE_SLOTS_JSON` / `/schedules/config`) e alocação em horário personalizado (`CUSTOM` `HH:mm-HH:mm`).
 
-### 3.4. Prazos Padrão e Segredos de Ambiente
-- **Onde está fixo:**
-  - `backend/src/services/operations/operationScopeValidator.ts` (linha 24; extraído de `OperationService.ts` na Spec 008): Assume prazo arbitrário de **7 dias corridos** quando `endsAt` não é fornecido;
-  - `backend/src/services/schedules/scheduleManagementService.ts` (linhas 19–20; extraído de `ScheduleService.ts` na Spec 008): Vigência das grades fixada estaticamente no ano de 2026 (`2026-01-01` a `2026-12-31`);
-  - `backend/src/config/env.ts` (linhas 8–11): Contém fallbacks de `DATABASE_URL` e `JWT_SECRET` diretamente no arquivo.
+### 3.4. Prazos Padrão e Segredos de Ambiente — ✅ RESOLVIDO (Spec 011)
+- **Onde estava fixo:** `backend/src/services/operations/operationScopeValidator.ts` (linha 24), `backend/src/services/schedules/scheduleManagementService.ts` (linhas 19–20) e `backend/src/config/env.ts` (linhas 8–11).
+- **Resolução (Spec 011 / Fila `#17`):**
+  - `backend/src/config/env.ts` (`115` / `105`) exporta `resolveEnvConfig()`, exigindo `DATABASE_URL` e `JWT_SECRET` não-vazios quando `NODE_ENV=production` (lançando `Error` explícito sem fallbacks inseguros);
+  - `operationScopeValidator.ts` (`188` / `165`) substituiu o literal `7` por `env.DEFAULT_OPERATION_DURATION_DAYS`;
+  - `timezone.ts` (`182` / `158`) adicionou `buildSaoPauloYearBounds()` e `scheduleManagementService.ts` (`127` / `110`) substituiu `'2026-01-01'`/`'2026-12-31'` por cálculo dinâmico no fuso `America/Sao_Paulo` (`RN12`) com override opcional via `DEFAULT_SCHEDULE_VALID_FROM`/`UNTIL`, validado em `spec011EnvAndScheduler.spec.ts` (`173` / `150`).
 
-### 3.5. Carga Inicial de Dados (`seed.ts`) vs. Sincronização Acadêmica — ✅ PARCIALMENTE RESOLVIDO (Spec 004)
-- **Onde está fixo:** `backend/prisma/seed.ts` (`20` linhas físicas / `17` não-vazias) e catálogos declarativos em `backend/prisma/seed/*.ts` (`<= 198` linhas físicas cada).
-- **Status e Escopo Remanescente:** A decomposição procedural e a abstração declarativa por chaves naturais do antigo monolito `backend/prisma/seed.ts` (`671` físicas / `624` não-vazias) foram concluídas na **Spec 004** (`✅ PARCIALMENTE RESOLVIDO (Spec 004 — Modularização e Abstração Declarativa Concluídas: 671 -> 20 linhas físicas)`). Permanece pendente apenas a futura substituição da carga estática por conectores/rotinas de sincronização automatizada com o ERP institucional da UNIFIO.
+### 3.5. Carga Inicial de Dados (`seed.ts`) vs. Sincronização Acadêmica — ✅ PARCIALMENTE RESOLVIDO (Spec 004 + Spec 011)
+- **Onde está localizado:** `backend/prisma/seed.ts` (`20` linhas físicas / `17` não-vazias) e 7 submódulos declarativos em `backend/prisma/seed/*.ts` (`<= 198` linhas físicas cada).
+- **Status e Escopo Remanescente:** A decomposição procedural e abstração declarativa foram concluídas na **Spec 004** (`671 -> 20` linhas físicas). Na **Spec 011 (Fila `#18`)**, o catálogo persistido passou a incluir todos os **9 blocos**, **12 andares** e **23 ambientes** (12 salas + 11 pontos físicos `b1-sec` a `lasp`) com coordenadas SVG reais e `routeWaypoints` em `spatialPositionsCatalog.ts` (`100` / `84`) e `infrastructureCatalog.ts` (`90` / `84`). Permanece pendente apenas a futura integração por conectores automatizados com o ERP institucional da UNIFIO (`Fora do escopo` da Spec 011).
 
 ---
 
@@ -256,14 +259,14 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 
 | Posição | Camada | Ref. `TECH_DEBT` | Severidade | Descrição & Arquivos Alvo Verificados | Pré-requisitos | Checker de Verificação | Spec Sugerida |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- | :---: |
-| **`#16`** | `[FRONTEND]` | `3.2`, `3.3` (Frontend) | 🟠 Média | Substituir `OFFICIAL_CLASS_GROUPS` (`loginModalPresets.ts` / `AuthContext.tsx`, `MapFilterBar.tsx:3,38`) por consumo dinâmico de `GET /api/v1/academic/catalog`, restringir credenciais de demo (`loginModalPresets.ts` / `LoginCredentialsFields.tsx`) a `import.meta.env.DEV` e parametrizar presets/slots em `historyCrudConstants.ts` / `constants/map/mapCameraAndUi.ts`. | `✅ #10, #11 (Spec 009)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` (validar build de produção sem credenciais expostas e turmas carregadas da API) | **Spec 011** |
-| **`#17`** | `[BACKEND]` | `3.3` (Backend), `3.4` | 🟠 Média-Alta | Parametrizar transições de turno em `backend/src/websocket/shiftScheduler.ts:13–30`, vigências/prazos padrão em `operationScopeValidator.ts:24` / `scheduleManagementService.ts:19–20` (fuso `America/Sao_Paulo`) e exigir variáveis obrigatórias em produção sem fallbacks inseguros em `backend/src/config/env.ts:8–11`. | `✅ #07, #08 (Spec 008)` | `cd backend; npx tsc --noEmit; npm test` (validar falhas controladas em `NODE_ENV=production` sem `JWT_SECRET` e datas dinâmicas em `America/Sao_Paulo`) | **Spec 011** |
-| **`#18`** | `[BACKEND]` | `3.1`, `3.5` (parcial) | 🟡 Média | **✅ PARCIAL (Spec 004: `seed.ts` modularizado `671 -> 20` linhas em `backend/prisma/seed/*` `<= 198` linhas e comentário das 9 turmas corrigido em `academicCatalog.ts:8`).** Escopo remanescente: persistir coordenadas SVG reais (`mapPosition` + waypoints) e os **11 pontos físicos** (`b1-sec` a `lasp`) no PostgreSQL, removendo o placeholder `{ x: 1, y: 1, width: 1, height: 1 }` em `infrastructureCrudService.ts:141`. | `✅ #08 (Spec 008)` | `cd backend; npx tsc --noEmit; npm run prisma:seed; npm test` + auditoria PowerShell confirmando arquivos do seed `<= 200` linhas | **Spec 011** |
-| **`#19`** | `[FRONTEND]` | `3.1` (Frontend) | 🟡 Média | Consumir `mapPosition` e pontos físicos diretamente da API em `frontend/src/constants/spatial/buildSpatialNodes.ts` e mapa vetorial, eliminando coordenadas estáticas simuladas no cliente. | `✅ #06 (Spec 007)`, `✅ #11 (Spec 009)`, `#18` | `cd frontend; npx tsc --noEmit; npm test; npm run build` (validar `spatialNodes.spec.ts` em `360x800` e `1366x768` com coordenadas vindas da API) | **Spec 011** |
+| **`#16`** | `[FRONTEND]` | `3.2`, `3.3` (Frontend) | 🟠 Média | **✅ RESOLVIDO (Spec 011):** Removida `OFFICIAL_CLASS_GROUPS` (`loginModalPresets.ts` `58`, `AuthContext.tsx` `146`, `MapFilterBar.tsx` `100`), consumindo turmas de `GET /api/v1/academic/catalog`; credenciais demo restritas a `import.meta.env.DEV` com zero vazamento em `dist/assets/*.js`; presets e slots consumidos de `GET /api/v1/schedules/config` (`VITE_SIMULATION_PRESETS_JSON` / `VITE_SCHEDULE_SLOTS_JSON`) com suporte a horário personalizado `CUSTOM` em `OfficialScheduleAllocationForm.tsx` (`191`), validado em `authAndConfigDynamic.spec.tsx` (`194`). | `✅ #10, #11 (Spec 009)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` | **Spec 011 (Concluída)** |
+| **`#17`** | `[BACKEND]` | `3.3` (Backend), `3.4` | 🟠 Média-Alta | **✅ RESOLVIDO (Spec 011):** Extraído `academicShifts.ts` (`136`) e refatorado `env.ts` (`115`) exigindo `DATABASE_URL` e `JWT_SECRET` em `NODE_ENV=production` sem fallback; parametrizado `shiftScheduler.ts` (`74` + `stopShiftTransitionScheduler`), prazo padrão via `env.DEFAULT_OPERATION_DURATION_DAYS` (`operationScopeValidator.ts` `188`), vigência dinâmica em `America/Sao_Paulo` (`timezone.ts` `182` + `scheduleManagementService.ts` `127`) e exposto `GET /api/v1/schedules/config`, validado em `spec011EnvAndScheduler.spec.ts` (`173`). | `✅ #07, #08 (Spec 008)` | `cd backend; npx tsc --noEmit; npm test` | **Spec 011 (Concluída)** |
+| **`#18`** | `[BACKEND]` | `3.1`, `3.5` (parcial) | 🟡 Média | **✅ RESOLVIDO (Spec 004 + Spec 011):** Removido placeholder `{ x: 1, y: 1, width: 1, height: 1 }` de `infrastructureCrudService.ts` (`189`) e `infrastructure.repository.ts` (`154`), criado `environmentSpatialResolver.ts` (`172`), tipado `EnvironmentMapPositionDTO` (`occupancy.types.ts` `185`), extraído `crudSchemas.ts` (`65`, `CrudController.ts` `191 -> 156`) e persistidos os **9 blocos**, **12 andares** e **23 ambientes** (12 salas + 11 pontos físicos `b1-sec`..`lasp`) com coordenadas SVG e `routeWaypoints` em `spatialPositionsCatalog.ts` (`100`) + `infrastructureCatalog.ts` (`90`), validado em `spec011SpatialCrud.spec.ts` (`175`), `seedAbstraction.spec.ts` (`175`), `crud.schedules.audit.spec.ts` (`174`) e `occupancy.agenda.spec.ts` (`137`). *(Permanece em `3.5` apenas integração futura com ERP externo.)* | `✅ #08 (Spec 008)` | `cd backend; npx tsc --noEmit; npm run prisma:seed; npm test` | **Spec 011 (Concluída)** |
+| **`#19`** | `[FRONTEND]` | `3.1` (Frontend) | 🟡 Média | **✅ RESOLVIDO (Spec 011):** Tipado `EnvironmentMapPosition` (`types/occupancy.ts` `133`); `buildSpatialNodes.ts` (`121`) e `MapBlocksLayer.tsx` (`171`) consomem `env.mapPosition` e os 11 pontos físicos diretamente da API sem listas fixas `roomCodes`; excluídos `centralBlocksRooms.ts`, `campusContextRooms.ts`, `block7Rooms.ts` e `rawSpatialCatalog.ts`, validado em `spatialNodes.spec.ts` (`166`), `dynamicSpatialNodes.spec.ts` (`179`) e `mapResponsiveAndCamera.spec.ts` (`162`) em `360x800` e `1366x768`. | `✅ #06 (Spec 007)`, `✅ #11 (Spec 009)`, `✅ #18 (Spec 011)` | `cd frontend; npx tsc --noEmit; npm test; npm run build` | **Spec 011 (Concluída)** |
 
 ---
 
-### Histórico de Specs Concluídas (`Spec 001` a `Spec 010`)
+### Histórico de Specs Concluídas (`Spec 001` a `Spec 011`)
 
 | Spec | Título / Foco Entregue | Impacto Registrado no `TECH_DEBT.md` | Status |
 | :--- | :--- | :--- | :---: |
@@ -277,11 +280,15 @@ Esta fila consolida e prioriza todos os débitos pendentes das Seções 1 a 4 se
 | **Spec 008** | Decomposição de `OperationService`, `CrudService` e `ScheduleService` (`<= 200` Linhas) e Camada de Repositórios | Concluiu os itens `#07` e `#08` da Onda 2 e o furo de camadas da Seção `1.1` (`OperationService.ts` `512 -> 58`, `CrudService.ts` `362 -> 103`, `ScheduleService.ts` `350 -> 37`), extraiu 13 submódulos (`<= 187` linhas), 6 repositórios (`<= 163` linhas) com zero `prisma.*` em `services/**` e 2 suítes unitárias isoladas (`<= 192` linhas). | ✅ CONCLUÍDA |
 | **Spec 009** | Decomposição de Páginas, Contextos e Hooks Acima de 200 Linhas no Frontend e Desacoplamento de Apresentação | Zerou os arquivos `> 200` linhas no repositório (`#09`–`#12`: `OperationsAdminPage.tsx` `677 -> 67`, `mapConfig.ts` `445 -> 10`, `AgendaPage.tsx` `382 -> 103`, `useMapPanZoom.ts` `370 -> 184`, `AuthContext.tsx` `349 -> 125`, `types/api.ts` `338 -> 5`, `App.tsx` `304 -> 90`, `services/api.ts` `300 -> 30`), criou `occupancyPresentation.ts` (`154`) e `mapSearchAndGuideUtils.ts` (`164`), eliminou `@deprecated` e `getDefaultInitialTimestamp()` (`4.2`), e adicionou 3 suítes Vitest (`<= 177` linhas). | ✅ CONCLUÍDA |
 | **Spec 010** | Responsividade Mobile-First, Proteção de Câmera, Touch UI e HUD sem Colisões | Concluiu toda a Onda 3 (`#13`–`#15` e Seções `2.1`–`2.7`): `100dvh`/`dvh`, proteção de câmera contra teclado virtual (`shouldRecenterOnViewportResize`), supressão de tooltip em touch (`mapRouteAndTouchUtils.ts` `130`), *bounding box* dinâmico de rotas, Bottom Sheet retrátil (`MapRoomDetailsCard.tsx` `193 -> 112` + `MapRoomDetailsContent.tsx` `138`), legenda sob demanda (`MapStatusLegend.tsx` `93`), alvos `>= 44x44px`, abas mobile em `AppOverlayDialog.tsx` (`195`), descoberta `*.spec.{ts,tsx}` no Vitest e 2 suítes (`mapResponsiveAndCamera.spec.ts` `176`, `mapHudAccessibility.spec.tsx` `183`), mantendo 100% dos arquivos `<= 200` linhas. | ✅ CONCLUÍDA |
+| **Spec 011** | Dinamização de Turmas, Turnos, Variáveis de Ambiente e Coordenadas Espaciais via API/Banco | Concluiu toda a Onda 4 (`#16`–`#19` e Seções `3.1`–`3.4`, além da parte cadastral de `3.5`): exigiu `DATABASE_URL`/`JWT_SECRET` em produção (`env.ts` `115`), parametrizou turnos/slots/presets (`academicShifts.ts` `136`, `GET /api/v1/schedules/config`), prazos e vigências em `America/Sao_Paulo`, removeu `{ x: 1, y: 1, width: 1, height: 1 }` (`environmentSpatialResolver.ts` `172`, `crudSchemas.ts` `65`), persistiu os 9 blocos, 12 andares e 23 ambientes (12 salas + 11 pontos físicos `b1-sec`..`lasp`) com coordenadas SVG no PostgreSQL (`spatialPositionsCatalog.ts` `100`), removeu `OFFICIAL_CLASS_GROUPS` e 4 catálogos estáticos obsoletos, isolou credenciais demo a `DEV` (bundle `dist/` limpo) e adicionou 3 suítes (`spec011EnvAndScheduler.spec.ts` `173`, `spec011SpatialCrud.spec.ts` `175`, `authAndConfigDynamic.spec.tsx` `194`), mantendo 100% dos arquivos `<= 200` linhas. | ✅ CONCLUÍDA |
 
 ---
 
-### Mapa de Agrupamento Sugerido para as Próximas Specs (`Spec 011`)
+### Mapa de Evolução Futura (Pós-Onda 4 Concluída)
 
-| Spec Futura | Onda | Camada / Worktree | Itens da Fila | Foco Principal | Dependência de Execução |
-| :--- | :---: | :--- | :---: | :--- | :--- |
-| **Spec 011** | Onda 4 | `[BACKEND]` + `[FRONTEND]` (fatiados) | `#16` `[FE]`, `#17` `[BE]`, `#18` `[BE]` (remanescente), `#19` `[FE]` | Dinamização de turmas/turnos/vigências/env e persistência + consumo de coordenadas espaciais (`mapPosition` e 11 pontos físicos) do banco | `#17`/`#18` prontos (após Spec 008); `#16` pronto (após Spec 009/010); `#19` após `#18` |
+> **✅ Fila Ordenada `#01` a `#19` 100% Concluída** após o fechamento da **Spec 011** (Ondas 1–4 encerradas).
+
+| Frente Opcional | Origem `TECH_DEBT` | Foco Principal | Pré-requisito |
+| :--- | :---: | :--- | :--- |
+| **Conectores ERP UNIFIO** | `3.5` (escopo futuro) | Sincronização automatizada periódica de blocos, turmas e grades diretamente com o ERP institucional | Credenciais e API institucional UNIFIO |
+| **Endpoints Server-Side de Guia/Busca** | `1.1` (parcial) | Delegação opcional de `resolveStudentSmartGuide` e busca textual para endpoints dedicados no backend | Opcional (atual `mapSearchAndGuideUtils.ts` já atende com paridade) |

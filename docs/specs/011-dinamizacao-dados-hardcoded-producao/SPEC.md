@@ -1,6 +1,6 @@
 # SPEC 011 — Dinamização de Turmas, Turnos, Variáveis de Ambiente e Coordenadas Espaciais via API/Banco
 
-- **Status:** APROVADA
+- **Status:** CONCLUÍDO
 - **Autor / Solicitante:** Agente Planejador (Spec Architect) — Onda 4 (`auto-tech-debt-loop` + `spec-driven-workflow`)
 - **Débitos Alvo (`TECH_DEBT.md`):** Seção 3.1, Seção 3.2, Seção 3.3, Seção 3.4, Seção 3.5, Fila #16, Fila #17, Fila #18, Fila #19
 - **Referências:** [AGENTS.md](../../../AGENTS.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md) · [DOMAIN.md](../../DOMAIN.md) · [TECH_DEBT.md](../../TECH_DEBT.md)

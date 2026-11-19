@@ -1,7 +1,7 @@
 # PLAN 011 — Dinamização de Turmas, Turnos, Variáveis de Ambiente e Coordenadas Espaciais via API/Banco
 
 - **Spec de Referência:** [SPEC.md](./SPEC.md)
-- **Status:** AGUARDANDO REVISÃO
+- **Status:** CONCLUÍDO
 - **Porte da Mudança:** MÉDIO/GRANDE (`[BACKEND]` + `[FRONTEND]` em tarefas fatiadas `T01`–`T07`, sem alterações de `schema.prisma` nem novas dependências)
 
 ---
