@@ -65,7 +65,7 @@
 
 ---
 
-### [ ] T03 — [BACKEND] Persistir Coordenadas SVG Reais (`mapPosition` + Waypoints) e os 11 Pontos Físicos no Seed PostgreSQL (`#18` / `3.1`, `3.5`)
+### [x] T03 — [BACKEND] Persistir Coordenadas SVG Reais (`mapPosition` + Waypoints) e os 11 Pontos Físicos no Seed PostgreSQL (`#18` / `3.1`, `3.5`)
 - **Depende de:** T02
 - **CAs atendidos:** CA-03, CA-07
 - **Arquivos permitidos:**

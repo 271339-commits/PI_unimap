@@ -31,10 +31,18 @@ export interface SeedFloorDefinition {
   name: string;
 }
 
-/** Coordenada lógica de posicionamento no mapa do campus. */
+/** Coordenada SVG completa e metadados espaciais de posicionamento no mapa do campus. */
 export interface SeedEnvironmentMapPosition {
-  block: number;
-  slot: number;
+  originX: number;
+  originY: number;
+  rotationDeg: number;
+  localX: number;
+  localY: number;
+  routeWaypoints: Array<[number, number]>;
+  shortLabel: string;
+  blockFilterKey: string;
+  walkTime: string;
+  sector: string;
 }
 
 /** Definição declarativa de sala ou laboratório referenciando bloco e andar. */

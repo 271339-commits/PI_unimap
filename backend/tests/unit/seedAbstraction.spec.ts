@@ -13,7 +13,9 @@ import {
   SEED_USERS,
   SEED_VALID_FROM,
   SEED_VALID_UNTIL,
+  SPATIAL_POSITION_BY_CODE,
 } from '../../prisma/seed/index';
+import { isValidSvgMapPosition } from '../../src/services/crud/environmentSpatialResolver';
 
 describe('seedAbstraction (Spec 004 - Catálogos Declarativos UNIFIO)', () => {
   it('mantém contagens oficiais exatas e as 9 turmas de Engenharia de Software', () => {
@@ -24,9 +26,10 @@ describe('seedAbstraction (Spec 004 - Catálogos Declarativos UNIFIO)', () => {
     );
 
     expect(SEED_USERS).toHaveLength(4);
-    expect(SEED_BLOCKS).toHaveLength(4);
-    expect(SEED_FLOORS).toHaveLength(7);
-    expect(SEED_ENVIRONMENTS).toHaveLength(12);
+    expect(SEED_BLOCKS).toHaveLength(9);
+    expect(SEED_FLOORS).toHaveLength(12);
+    expect(SEED_ENVIRONMENTS).toHaveLength(23);
+    expect(SEED_BLOCKS.map((b) => b.code)).toEqual(['1', '2', '3', '4', '5', '6', '7', 'CONVIVENCIA', 'LASP']);
     expect(SEED_COURSES).toHaveLength(1);
     expect(SEED_CLASS_GROUPS).toHaveLength(9);
     expect(SEED_PROFESSORS).toHaveLength(17);
@@ -142,5 +145,31 @@ describe('seedAbstraction (Spec 004 - Catálogos Declarativos UNIFIO)', () => {
     expect(validFrom.toISOString()).toBe('2026-01-01T03:00:00.000Z');
     expect(validUntil.toISOString()).toBe('2027-01-01T02:59:59.999Z');
     expect(validFrom.getTime()).toBeLessThan(validUntil.getTime());
+  });
+
+  it('persiste coordenadas SVG reais, waypoints e os 11 pontos físicos sem colisões no mesmo bloco', () => {
+    const physicalCodes = ['b1-sec', 'b3-anfiteatro', 'b3-apoio', 'b4-biblio', 'b4-402', 'b5-lab', 'b5-502', 'giovanelli', 'b6-odonto', 'b6-602', 'lasp'];
+    const envCodes = new Set(SEED_ENVIRONMENTS.map((e) => e.code));
+    for (const code of physicalCodes) expect(envCodes.has(code)).toBe(true);
+    expect(Object.keys(SPATIAL_POSITION_BY_CODE)).toHaveLength(23);
+
+    const byBlock = new Map<string, Array<{ code: string; localX: number; localY: number }>>();
+    for (const env of SEED_ENVIRONMENTS) {
+      const pos = env.mapPosition;
+      expect(pos).toEqual(SPATIAL_POSITION_BY_CODE[env.code]);
+      expect(isValidSvgMapPosition(pos)).toBe(true);
+      expect(pos.routeWaypoints.length).toBeGreaterThanOrEqual(2);
+      expect(pos.routeWaypoints[0]).toEqual([1465, 1170]);
+      expect(pos.shortLabel.length).toBeGreaterThan(0);
+      expect(pos.blockFilterKey.length).toBeGreaterThan(0);
+      expect(pos.walkTime.length).toBeGreaterThan(0);
+      expect(pos.sector.length).toBeGreaterThan(0);
+      const group = byBlock.get(pos.blockFilterKey) ?? [];
+      for (const peer of group) {
+        expect(Math.hypot(pos.localX - peer.localX, pos.localY - peer.localY)).toBeGreaterThanOrEqual(38);
+      }
+      group.push({ code: env.code, localX: pos.localX, localY: pos.localY });
+      byBlock.set(pos.blockFilterKey, group);
+    }
   });
 });

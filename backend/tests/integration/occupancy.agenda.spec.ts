@@ -2,18 +2,17 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
 
+interface EnvMapPosition {
+  originX: number; originY: number; rotationDeg: number; localX: number; localY: number;
+  routeWaypoints: Array<[number, number]>; shortLabel: string; blockFilterKey: string;
+}
+
 interface EnvDto {
-  code: string;
-  status: string;
-  precedenceLevel: number;
+  code: string; status: string; precedenceLevel: number; mapPosition: EnvMapPosition | null;
   activeImpediment: { reason: string } | null;
   activeChange: { destinationEnvironmentCode: string | null; direction: string } | null;
   currentOccupation: {
-    isTransferred: boolean;
-    classGroupName: string;
-    subjectCode: string;
-    startTime: string;
-    endTime: string;
+    isTransferred: boolean; classGroupName: string; subjectCode: string; startTime: string; endTime: string;
   } | null;
 }
 
@@ -24,14 +23,22 @@ describe('Integração Ocupação Dinâmica e Agenda Acadêmica (CA-02, CA-05)',
       .query({ at: '2026-11-16T19:30:00.000-03:00' });
 
     expect(res.status).toBe(200);
-    expect(res.body.evaluatedAt.timezone).toBe('America/Sao_Paulo');
-    expect(res.body.evaluatedAt.dayOfWeek).toBe(1);
-    expect(res.body.evaluatedAt.timeHHmm).toBe('19:30');
-    expect(res.body.summary.total).toBe(12);
+    expect(res.body.evaluatedAt).toMatchObject({ timezone: 'America/Sao_Paulo', dayOfWeek: 1, timeHHmm: '19:30' });
+    expect(res.body.summary.total).toBe(23);
 
-    const byCode = new Map<string, EnvDto>(
-      (res.body.environments as EnvDto[]).map((e) => [e.code, e])
-    );
+    const envs = res.body.environments as EnvDto[];
+    for (const env of envs) {
+      expect(env.mapPosition).toMatchObject({
+        originX: expect.any(Number), originY: expect.any(Number), rotationDeg: expect.any(Number),
+        localX: expect.any(Number), localY: expect.any(Number),
+      });
+      expect((env.mapPosition?.routeWaypoints ?? []).length).toBeGreaterThanOrEqual(2);
+    }
+
+    const byCode = new Map<string, EnvDto>(envs.map((e) => [e.code, e]));
+    expect(byCode.get('b1-sec')).toMatchObject({ status: 'FREE', mapPosition: { shortLabel: 'SEC', blockFilterKey: 'Bloco 1', localX: 76, localY: -12 } });
+    expect(byCode.get('b6-odonto')).toMatchObject({ status: 'FREE', mapPosition: { shortLabel: '601', blockFilterKey: 'Bloco 6', originX: 465, originY: 1245 } });
+    expect(byCode.get('lasp')).toMatchObject({ status: 'FREE', mapPosition: { shortLabel: 'LASP', blockFilterKey: 'LASP', originX: 830, originY: 265 } });
 
     const env208 = byCode.get('208');
     expect(env208?.status).toBe('BLOCKED');

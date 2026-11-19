@@ -26,15 +26,24 @@ describe('Integração Rotas Públicas, CRUDs Estruturais/Acadêmicos, Grade e A
 
     const blocks = await request(app).get('/api/v1/blocks');
     expect(blocks.status).toBe(200);
-    expect(blocks.body.blocks).toHaveLength(4);
+    expect(blocks.body.blocks).toHaveLength(9);
 
     const floors = await request(app).get('/api/v1/floors');
     expect(floors.status).toBe(200);
-    expect(floors.body.floors).toHaveLength(7);
+    expect(floors.body.floors).toHaveLength(12);
 
     const envs = await request(app).get('/api/v1/environments');
     expect(envs.status).toBe(200);
-    expect(envs.body.environments).toHaveLength(12);
+    expect(envs.body.environments).toHaveLength(23);
+    for (const env of envs.body.environments as Array<{ mapPosition?: Record<string, unknown> }>) {
+      expect(typeof env.mapPosition?.originX).toBe('number');
+      expect(typeof env.mapPosition?.originY).toBe('number');
+      expect(typeof env.mapPosition?.rotationDeg).toBe('number');
+      expect(typeof env.mapPosition?.localX).toBe('number');
+      expect(typeof env.mapPosition?.localY).toBe('number');
+      expect(Array.isArray(env.mapPosition?.routeWaypoints)).toBe(true);
+      expect((env.mapPosition?.routeWaypoints as unknown[]).length).toBeGreaterThanOrEqual(2);
+    }
 
     const catalog = await request(app).get('/api/v1/academic/catalog');
     expect(catalog.status).toBe(200);
@@ -71,6 +80,14 @@ describe('Integração Rotas Públicas, CRUDs Estruturais/Acadêmicos, Grade e A
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ code: '801', name: 'Sala de Aula 801 | Central 08', type: 'CLASSROOM', capacity: 45, floorId });
     expect(envRes.status).toBe(201);
+    expect(envRes.body.mapPosition).toMatchObject({
+      originX: 1780, originY: 440, rotationDeg: 0, shortLabel: '801', blockFilterKey: 'Bloco 8',
+    });
+    expect(typeof envRes.body.mapPosition?.localX).toBe('number');
+    expect(typeof envRes.body.mapPosition?.localY).toBe('number');
+    expect(Array.isArray(envRes.body.mapPosition?.routeWaypoints)).toBe(true);
+    expect(envRes.body.mapPosition.routeWaypoints.length).toBeGreaterThanOrEqual(2);
+    expect(envRes.body.mapPosition).not.toMatchObject({ x: 1, y: 1, width: 1, height: 1 });
     const envId = envRes.body.id as string;
     tracker.trackEnvironment(envId);
 

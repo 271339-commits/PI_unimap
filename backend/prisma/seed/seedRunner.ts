@@ -1,4 +1,4 @@
-import { AuditOrigin, PrismaClient } from '@prisma/client';
+import { AuditOrigin, Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { SEED_CLASS_GROUPS, SEED_COURSES, SEED_PROFESSORS, SEED_SUBJECTS } from './academicCatalog';
 import { SEED_BLOCKS, SEED_DEFAULT_PASSWORD, SEED_ENVIRONMENTS, SEED_FLOORS, SEED_USERS } from './infrastructureCatalog';
@@ -64,7 +64,7 @@ async function seedInfrastructure(prisma: PrismaClient, passwordHash: string) {
     const created = await prisma.environment.create({
       data: {
         code: env.code, name: env.name, type: env.type, capacity: env.capacity,
-        isActive: env.isActive, floorId, mapPosition: { ...env.mapPosition },
+        isActive: env.isActive, floorId, mapPosition: env.mapPosition as unknown as Prisma.InputJsonValue,
       },
     });
     environmentIdsByCode.set(env.code, created.id);
