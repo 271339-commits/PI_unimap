@@ -26,7 +26,6 @@ export const PERIPHERAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       fontSize: '9.5',
       text: 'GIOVANELLI',
     },
-    roomCodes: ['giovanelli'],
   },
   {
     id: 'group-bloco-6',
@@ -50,7 +49,6 @@ export const PERIPHERAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.8',
       text: 'BLOCO 6 • SAÚDE & ODONTO',
     },
-    roomCodes: ['b6-odonto', 'b6-602'],
   },
   {
     id: 'group-lasp',
@@ -73,7 +71,6 @@ export const PERIPHERAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       fontSize: '9.5',
       text: 'LASP • SOLOS',
     },
-    roomCodes: ['lasp'],
   },
   {
     id: 'group-bloco-7',
@@ -98,7 +95,6 @@ export const PERIPHERAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.9',
       text: 'BLOCO 7 (CENTRAL 07) • ENG. DE SOFTWARE',
     },
-    roomCodes: ['705', '709', '711', '712', '713', '725', '730'],
   },
 ];
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EvaluatedEnvironmentDTO } from '../../../types/api';
+import type { EnvironmentMapPosition, EvaluatedEnvironmentDTO } from '../../../types/api';
 import { CAMPUS_BLOCKS_CONFIG } from '../../mapConfig';
 import { buildSpatialNodes } from '../buildSpatialNodes';
-import { RAW_SPATIAL_DEFINITIONS } from '../rawSpatialCatalog';
 import { toWorldCoords } from '../spatialTypes';
 
 function blockOf(code: string) {
@@ -11,6 +10,27 @@ function blockOf(code: string) {
 
 function floorOf(blockCode: string, level: number, name: string) {
   return { id: `flr-${blockCode}-${level}`, level, name };
+}
+
+function makeSvgPos(
+  origin: [number, number, number],
+  localX: number,
+  localY: number,
+  shortLabel: string,
+  blockFilterKey: string
+): EnvironmentMapPosition {
+  return {
+    originX: origin[0],
+    originY: origin[1],
+    rotationDeg: origin[2],
+    localX,
+    localY,
+    routeWaypoints: [[1465, 1170], [1245, 875], [1150, 730]],
+    shortLabel,
+    blockFilterKey,
+    walkTime: '~3 min',
+    sector: `${blockFilterKey} • API`,
+  };
 }
 
 function makeEnvDto(
@@ -34,8 +54,23 @@ function makeEnvDto(
   };
 }
 
-describe('Nós Espaciais Dinâmicos do CRUD (Spec 007 — CA-04 / CA-05)', () => {
-  it('posiciona múltiplas salas dinâmicas nos Blocos 1, 2, 3 e 7 com distância >= 38px e rotas desde [1465, 1170]', () => {
+describe('Nós Espaciais Dinâmicos do CRUD (Spec 007 / Spec 011 — CA-06)', () => {
+  it('posiciona múltiplas salas dinâmicas nos Blocos 1, 2, 3 e 7 sem colidir (>= 38px) com nós da API', () => {
+    const b7Origin: [number, number, number] = [1275, 125, 10];
+    const positionedApiEnvs: EvaluatedEnvironmentDTO[] = [
+      makeEnvDto({ code: '102', name: 'Sala 102', block: blockOf('1'), floor: floorOf('1', 0, 'Térreo'), mapPosition: makeSvgPos([1435, 625, -32], -76, -12, '102', 'Bloco 1') }),
+      makeEnvDto({ code: '208', name: 'Sala 208', block: blockOf('2'), floor: floorOf('2', 0, 'Térreo'), mapPosition: makeSvgPos([1240, 455, 12], -28, -58, '208', 'Bloco 2') }),
+      makeEnvDto({ code: '210', name: 'Sala 210', block: blockOf('2'), floor: floorOf('2', 0, 'Térreo'), mapPosition: makeSvgPos([1240, 455, 12], 28, 36, '210', 'Bloco 2') }),
+      makeEnvDto({ code: '305', name: 'Sala 305', block: blockOf('3'), floor: floorOf('3', 0, 'Térreo'), mapPosition: makeSvgPos([1005, 515, -35], -26, -48, '305', 'Bloco 3') }),
+      makeEnvDto({ code: '705', name: 'Lab 705', mapPosition: makeSvgPos(b7Origin, -135, -18, '705', 'Bloco 7') }),
+      makeEnvDto({ code: '709', name: 'Lab 709', mapPosition: makeSvgPos(b7Origin, -45, -18, '709', 'Bloco 7') }),
+      makeEnvDto({ code: '711', name: 'Lab 711', mapPosition: makeSvgPos(b7Origin, 45, -18, '711', 'Bloco 7') }),
+      makeEnvDto({ code: '712', name: 'Lab 712', mapPosition: makeSvgPos(b7Origin, 135, -18, '712', 'Bloco 7') }),
+      makeEnvDto({ code: '713', name: 'Lab 713', mapPosition: makeSvgPos(b7Origin, -95, 42, '713', 'Bloco 7') }),
+      makeEnvDto({ code: '725', name: 'Sala 725', mapPosition: makeSvgPos(b7Origin, 0, 42, '725', 'Bloco 7') }),
+      makeEnvDto({ code: '730', name: 'Lab 730', mapPosition: makeSvgPos(b7Origin, 95, 42, '730', 'Bloco 7') }),
+    ];
+
     const dynEnvs: EvaluatedEnvironmentDTO[] = [
       makeEnvDto({ code: '716', name: 'Sala Nova 716 | Central 07' }),
       makeEnvDto({ code: '212', name: 'Sala Nova 212 | Central 02', block: blockOf('2'), floor: floorOf('2', 0, 'Térreo (Central 02)') }),
@@ -45,9 +80,10 @@ describe('Nós Espaciais Dinâmicos do CRUD (Spec 007 — CA-04 / CA-05)', () =>
       makeEnvDto({ code: '715', name: 'Sala Nova 715 | Central 07' }),
     ];
 
-    const nodes = buildSpatialNodes(dynEnvs);
-    const sortedNodes = buildSpatialNodes([...dynEnvs].sort((a, b) => a.code.localeCompare(b.code)));
-    expect(nodes).toHaveLength(RAW_SPATIAL_DEFINITIONS.length + 6);
+    const allEnvs = [...positionedApiEnvs, ...dynEnvs];
+    const nodes = buildSpatialNodes(allEnvs);
+    const sortedNodes = buildSpatialNodes([...allEnvs].sort((a, b) => a.code.localeCompare(b.code)));
+    expect(nodes).toHaveLength(positionedApiEnvs.length + dynEnvs.length);
     expect(nodes).toEqual(sortedNodes);
 
     const expectedBlocks: Record<string, string> = {

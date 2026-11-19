@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAP_CAMERA_CONFIG } from '../../../constants/map/mapCameraAndUi';
 import { buildSpatialNodes } from '../../../constants/spatial/buildSpatialNodes';
-import { RAW_SPATIAL_DEFINITIONS } from '../../../constants/spatial/rawSpatialCatalog';
-import type { EvaluatedEnvironmentDTO } from '../../../types/api';
+import type { EnvironmentMapPosition, EvaluatedEnvironmentDTO } from '../../../types/api';
 import {
   computeRouteTransform,
   shouldRecenterOnViewportResize,
@@ -16,46 +15,54 @@ import {
   TOUCH_HOVER_COOLDOWN_MS,
 } from '../mapRouteAndTouchUtils';
 
-function makeDynamicEnv714(): EvaluatedEnvironmentDTO {
+function makeApiEnv(
+  code: string, name: string, blockCode: string, blockName: string,
+  mapPosition: EnvironmentMapPosition | null
+): EvaluatedEnvironmentDTO {
   return {
-    id: 'env-714',
-    code: '714',
-    name: 'Sala Nova 714 | Central 07',
-    type: 'CLASSROOM',
-    capacity: 45,
-    isActive: true,
-    block: { id: 'blk-7', code: '7', name: 'Bloco 7 - Central 07' },
-    floor: { id: 'flr-7-1', level: 1, name: '1º Andar (Central 07)' },
-    mapPosition: null,
-    status: 'FREE',
-    precedenceLevel: 6,
-    currentOccupation: null,
-    activeChange: null,
-    activeImpediment: null,
-    nextScheduledOccupation: null,
+    id: `env-${code}`, code, name, type: 'CLASSROOM', capacity: 45, isActive: true,
+    block: { id: `blk-${blockCode}`, code: blockCode, name: blockName },
+    floor: { id: `flr-${blockCode}-0`, level: 0, name: 'Térreo' },
+    mapPosition, status: 'FREE', precedenceLevel: 6,
+    currentOccupation: null, activeChange: null, activeImpediment: null, nextScheduledOccupation: null,
   };
+}
+
+function makeApiCampusTargets(): EvaluatedEnvironmentDTO[] {
+  return [
+    makeApiEnv('210', 'Sala de Aula 210', '2', 'Bloco 2 - Central 02', {
+      originX: 1240, originY: 455, rotationDeg: 12, localX: 28, localY: 36,
+      routeWaypoints: [[1465, 1170], [1362, 1030], [1245, 875], [1150, 730], [1205, 595]],
+      shortLabel: '210', blockFilterKey: 'Bloco 2', walkTime: '~3 min', sector: 'Central 02 • Térreo',
+    }),
+    makeApiEnv('b6-odonto', 'Clínica Odontológica & Saúde', '6', 'Bloco 6 - Saúde & Odonto', {
+      originX: 465, originY: 1245, rotationDeg: -35, localX: -64, localY: -8,
+      routeWaypoints: [[1465, 1170], [1310, 1225], [1150, 1250], [970, 1215], [805, 1085], [535, 1275]],
+      shortLabel: '601', blockFilterKey: 'Bloco 6', walkTime: '~6 min (via Av. Bloco 6)', sector: 'Setor Sudoeste Externo • Saúde',
+    }),
+    makeApiEnv('lasp', 'LASP • Laboratório de Solos', 'LASP', 'LASP - Laboratório de Solos', {
+      originX: 830, originY: 265, rotationDeg: 0, localX: 0, localY: 8,
+      routeWaypoints: [[1465, 1170], [1595, 985], [1655, 750], [1595, 515], [1440, 340], [1220, 250], [1000, 270], [860, 315]],
+      shortLabel: 'LASP', blockFilterKey: 'LASP', walkTime: '~5 min (via Anel Viário)', sector: 'Anel Viário Noroeste',
+    }),
+    makeApiEnv('714', 'Sala Nova 714 | Central 07', '7', 'Bloco 7 - Central 07', null),
+  ];
 }
 
 function stubWindowMatchMedia(matchesByQuery: Record<string, boolean>): void {
   vi.stubGlobal('window', {
-    matchMedia: vi.fn((query: string) => ({
-      matches: Boolean(matchesByQuery[query]),
-      media: query,
-    })),
+    matchMedia: vi.fn((query: string) => ({ matches: Boolean(matchesByQuery[query]), media: query })),
   });
 }
 
-describe('mapResponsiveAndCamera — Câmera, Touch Hover e Bounding Box de Rotas (CA-02, CA-03, CA-04)', () => {
+describe('mapResponsiveAndCamera — Câmera, Touch Hover e Bounding Box com mapPosition da API (CA-06)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it('shouldRecenterOnViewportResize ignora variação vertical de teclado virtual e reage à rotação/desktop', () => {
-    // Simulação 360x800 -> 360x460 -> 360x800 (largura permanece 360)
     expect(shouldRecenterOnViewportResize(360, 360)).toBe(false);
     expect(shouldRecenterOnViewportResize(360, 360 + VIEWPORT_WIDTH_RESIZE_THRESHOLD - 1)).toBe(false);
-
-    // Rotação e redimensionamento real de viewport
     expect(shouldRecenterOnViewportResize(360, 800)).toBe(true);
     expect(shouldRecenterOnViewportResize(800, 360)).toBe(true);
     expect(shouldRecenterOnViewportResize(1366, 360)).toBe(true);
@@ -78,52 +85,25 @@ describe('mapResponsiveAndCamera — Câmera, Touch Hover e Bounding Box de Rota
   });
 
   it('getRouteSafeViewportPadding devolve margens seguras para 360x800 e 1366x768', () => {
-    expect(getRouteSafeViewportPadding(360)).toEqual({
-      top: 196,
-      right: 24,
-      bottom: 240,
-      left: 24,
-    });
-    expect(getRouteSafeViewportPadding(1366)).toEqual({
-      top: 152,
-      right: 60,
-      bottom: 80,
-      left: 420,
-    });
+    expect(getRouteSafeViewportPadding(360)).toEqual({ top: 196, right: 24, bottom: 240, left: 24 });
+    expect(getRouteSafeViewportPadding(1366)).toEqual({ top: 152, right: 60, bottom: 80, left: 420 });
   });
 
-  it('computeRouteBoundingBox e computeRouteTransform mantêm 210, b6-odonto, lasp e 714 na área útil em 360x800 e 1366x768', () => {
-    for (const staticCode of ['210', 'b6-odonto', 'lasp']) {
-      expect(RAW_SPATIAL_DEFINITIONS.some((item) => item.code === staticCode)).toBe(true);
-    }
+  it('computeRouteBoundingBox e computeRouteTransform mantêm 210, b6-odonto, lasp e 714 da API na área útil em 360x800 e 1366x768', () => {
+    const spatialNodes = buildSpatialNodes(makeApiCampusTargets());
+    expect(spatialNodes).toHaveLength(4);
+    expect(spatialNodes.find((n) => n.code === 'b6-odonto')?.shortLabel).toBe('601');
+    expect(spatialNodes.find((n) => n.code === 'lasp')?.shortLabel).toBe('LASP');
 
-    const spatialNodes = buildSpatialNodes([makeDynamicEnv714()]);
-    const targetCodes = ['210', 'b6-odonto', 'lasp', '714'] as const;
-    const targets = targetCodes.map((code) => {
+    const targets = (['210', 'b6-odonto', 'lasp', '714'] as const).map((code) => {
       const found = spatialNodes.find((node) => node.code === code);
       expect(found).toBeDefined();
       return found!;
     });
 
     const viewports = [
-      {
-        label: 'mobile 360x800',
-        width: 360,
-        height: 800,
-        safeX: [24, 336] as const,
-        safeY: [196, 560] as const,
-        headerBottom: 182,
-        bottomObstacleTop: 576, // 800 - 28dvh (224px)
-      },
-      {
-        label: 'desktop 1366x768',
-        width: 1366,
-        height: 768,
-        safeX: [420, 1306] as const,
-        safeY: [152, 688] as const,
-        headerBottom: 136,
-        bottomObstacleTop: 768,
-      },
+      { label: 'mobile 360x800', width: 360, height: 800, safeX: [24, 336] as const, safeY: [196, 560] as const, headerBottom: 182, bottomObstacleTop: 576 },
+      { label: 'desktop 1366x768', width: 1366, height: 768, safeX: [420, 1306] as const, safeY: [152, 688] as const, headerBottom: 136, bottomObstacleTop: 768 },
     ];
 
     const eps = 1e-6;
@@ -155,14 +135,20 @@ describe('mapResponsiveAndCamera — Câmera, Touch Hover e Bounding Box de Rota
     }
   });
 
-  it('collectRoutePoints usa Portaria como fallback quando routeWaypoints estiver vazio', () => {
+  it('alteração dinâmica de mapPosition em b6-odonto e fallback de routeWaypoints vazio funcionam sem hardcode', () => {
+    const shiftedOdonto = makeApiEnv('b6-odonto', 'Clínica Odonto', '6', 'Bloco 6', {
+      originX: 520, originY: 1180, rotationDeg: 0, localX: 10, localY: 20,
+      routeWaypoints: [[1465, 1170], [1000, 1200], [530, 1200]],
+      shortLabel: 'ODT', blockFilterKey: 'Bloco 6', walkTime: '~4 min', sector: 'Ala Saúde Atualizada',
+    });
+    const [node] = buildSpatialNodes([shiftedOdonto]);
+    expect(node.targetX).toBe(530);
+    expect(node.targetY).toBe(1200);
+    expect(collectRoutePoints(node)).toEqual([[1465, 1170], [1000, 1200], [530, 1200], [530, 1200]]);
+
     const emptyWaypointsTarget = { targetX: 1120, targetY: 540, routeWaypoints: [] };
     const points = collectRoutePoints(emptyWaypointsTarget);
-    expect(points).toEqual([
-      [MAP_CAMERA_CONFIG.mainEntrancePoint.x, MAP_CAMERA_CONFIG.mainEntrancePoint.y],
-      [1120, 540],
-    ]);
-
+    expect(points).toEqual([[MAP_CAMERA_CONFIG.mainEntrancePoint.x, MAP_CAMERA_CONFIG.mainEntrancePoint.y], [1120, 540]]);
     const transform = computeRouteTransform(emptyWaypointsTarget, 360, 800);
     for (const [wx, wy] of points) {
       const sx = transform.translateX + wx * transform.scale;

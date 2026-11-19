@@ -27,7 +27,6 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '1',
       text: 'BLOCO 1 • CENTRAL 01',
     },
-    roomCodes: ['102', '104', 'b1-sec'],
   },
   {
     id: 'group-bloco-2',
@@ -52,7 +51,6 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.8',
       text: 'BLOCO 2',
     },
-    roomCodes: ['208', '210'],
   },
   {
     id: 'group-bloco-3',
@@ -69,7 +67,6 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
         stroke: '#f59e0b',
         strokeWidth: 2,
       },
-      roomCodes: ['b3-anfiteatro'],
     },
     rect: {
       x: -68,
@@ -90,7 +87,6 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.8',
       text: 'BLOCO 3',
     },
-    roomCodes: ['305', 'b3-apoio'],
   },
   {
     id: 'group-bloco-4',
@@ -114,7 +110,6 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.8',
       text: 'BLOCO 4 • BIBLIOTECA',
     },
-    roomCodes: ['b4-biblio', 'b4-402'],
   },
   {
     id: 'group-bloco-5',
@@ -138,6 +133,5 @@ export const CENTRAL_BLOCKS_SVG: CampusBlockSvgConfig[] = [
       letterSpacing: '0.8',
       text: 'BLOCO 5 • ENGENHARIAS',
     },
-    roomCodes: ['b5-lab', 'b5-502'],
   },
 ];

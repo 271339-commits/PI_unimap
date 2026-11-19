@@ -72,6 +72,19 @@ export interface NextScheduledOccupationDTO {
   originEnvironmentCode?: string;
 }
 
+export interface EnvironmentMapPosition {
+  originX: number;
+  originY: number;
+  rotationDeg: number;
+  localX: number;
+  localY: number;
+  routeWaypoints?: Array<[number, number]>;
+  shortLabel?: string;
+  blockFilterKey?: string;
+  walkTime?: string;
+  sector?: string;
+}
+
 export interface EvaluatedEnvironmentDTO {
   id: string;
   code: string;
@@ -89,7 +102,7 @@ export interface EvaluatedEnvironmentDTO {
     level: number;
     name: string;
   };
-  mapPosition: Record<string, number> | null;
+  mapPosition: EnvironmentMapPosition | Record<string, unknown> | null;
   status: EnvironmentPhysicalStatus;
   precedenceLevel: 1 | 2 | 3 | 4 | 5 | 6;
   currentOccupation: OccupationContextDTO | null;

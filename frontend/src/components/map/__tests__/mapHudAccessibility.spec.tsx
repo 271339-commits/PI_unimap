@@ -34,7 +34,11 @@ function makeEnv210TransferredFrom208(): EvaluatedEnvironmentDTO {
     capacity: 50, isActive: true, status: 'OCCUPIED', precedenceLevel: 4,
     block: { id: 'blk-2', code: '2', name: 'Bloco 2 - Central 02' },
     floor: { id: 'flr-2-0', level: 0, name: 'Térreo (Central 02)' },
-    mapPosition: { block: 2, slot: 2 },
+    mapPosition: {
+      originX: 1240, originY: 455, rotationDeg: 12, localX: 28, localY: 36,
+      routeWaypoints: [[1465, 1170], [1362, 1030], [1245, 875], [1150, 730], [1205, 595]],
+      shortLabel: '210', blockFilterKey: 'Bloco 2', walkTime: '~3 min', sector: 'Central 02 • Térreo',
+    },
     currentOccupation: {
       scheduleId: 'sch-208', lessonId: 'lsn-vvs', subjectCode: 'ES-VVS',
       subjectName: 'Verificação e Validação de Software', professorId: 'prof-rafael',
@@ -127,7 +131,9 @@ describe('mapHudAccessibility — HUD Mobile-First, Alvos 44px, Abas e 100dvh (C
     expect(filterHtml.match(/min-h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(10);
   });
 
-  it('MapRoomDetailsCard (nó real 208 -> 210 ES-VVS) usa Bottom Sheet em dvh e alvos >= 44px', () => {
+  it('MapRoomDetailsCard (nó real 208 -> 210 ES-VVS) usa Bottom Sheet em dvh, mapPosition da API e alvos >= 44px', () => {
+    expect(node210.sector).toBe('Central 02 • Térreo');
+    expect(node210.walkTime).toBe('~3 min');
     const baseProps = {
       selectedNode: node210, isAdmin: false, releasingId: null, releaseFeedback: null,
       onClose: vi.fn(), onFocusRoom: vi.fn(), onTraceRoute: vi.fn(), onClearRoute: vi.fn(),
@@ -138,6 +144,7 @@ describe('mapHudAccessibility — HUD Mobile-First, Alvos 44px, Abas e 100dvh (C
     expect(defaultHtml).toContain('max-h-[46dvh]');
     expect(defaultHtml).toContain('md:max-h-[78dvh]');
     expect(defaultHtml).not.toMatch(/\bh-screen\b|\b\d+vh\b/);
+    expect(defaultHtml).toContain('Central 02 • Térreo');
     expect(defaultHtml).toContain('Verificação e Validação de Software');
     expect(defaultHtml).toContain('Ver Sala de Origem (208)');
     expect(defaultHtml.match(/min-h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(6);
@@ -145,6 +152,7 @@ describe('mapHudAccessibility — HUD Mobile-First, Alvos 44px, Abas e 100dvh (C
     const routeHtml = renderToStaticMarkup(<MapRoomDetailsCard {...baseProps} activeRouteTargetCode="210" />);
     expect(routeHtml).toContain('max-h-[28dvh]');
     expect(routeHtml).toContain('id="route-info-box"');
+    expect(routeHtml).toContain('~3 min');
     expect(routeHtml).toContain('id="btn-clear-route"');
   });
 

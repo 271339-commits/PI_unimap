@@ -150,7 +150,7 @@
 
 ---
 
-### [ ] T06 — [FRONTEND] Consumir `mapPosition` SVG e Pontos Físicos da API em `buildSpatialNodes.ts` e `MapBlocksLayer.tsx` (`#19` / `3.1`)
+### [x] T06 — [FRONTEND] Consumir `mapPosition` SVG e Pontos Físicos da API em `buildSpatialNodes.ts` e `MapBlocksLayer.tsx` (`#19` / `3.1`)
 - **Depende de:** T02, T03, T04
 - **CAs atendidos:** CA-06, CA-07
 - **Arquivos permitidos:**

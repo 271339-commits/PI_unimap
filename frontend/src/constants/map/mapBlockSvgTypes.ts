@@ -31,14 +31,13 @@ export interface CampusBlockSvgConfig {
   id: string;
   blockCode: string | null;
   blockFilterKey: string;
+  origin: [number, number, number];
   transform: string;
   rect: SvgBlockRectConfig;
   corridorLine?: SvgCorridorLineConfig;
   label: SvgBlockLabelConfig;
-  roomCodes: string[];
   annex?: {
     rect: SvgBlockRectConfig;
-    roomCodes: string[];
   };
 }
 
@@ -47,11 +46,12 @@ const BLOCK_ANCHOR_BY_ID = new Map(
 );
 
 /**
- * Resolve metadados estruturais (`blockCode` e `blockFilterKey`) a partir da âncora oficial do bloco.
+ * Resolve metadados estruturais (`blockCode`, `blockFilterKey` e `origin`) a partir da âncora oficial do bloco.
  */
 export function getBlockAnchorMeta(id: string): {
   blockCode: string | null;
   blockFilterKey: string;
+  origin: [number, number, number];
 } {
   const anchor = BLOCK_ANCHOR_BY_ID.get(id);
   if (!anchor) {
@@ -60,5 +60,6 @@ export function getBlockAnchorMeta(id: string): {
   return {
     blockCode: anchor.blockCode,
     blockFilterKey: anchor.blockFilterKey,
+    origin: [anchor.origin[0], anchor.origin[1], anchor.origin[2]],
   };
 }

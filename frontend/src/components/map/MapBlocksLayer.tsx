@@ -2,6 +2,7 @@ import React from 'react';
 import {
   BLOCO_4_ANNEXES,
   CAMPUS_BLOCKS_CONFIG,
+  CampusBlockSvgConfig,
   NORTHWEST_ANNEXES,
   SpatialLandmarkInfo,
 } from '../../constants/mapConfig';
@@ -18,6 +19,23 @@ interface MapBlocksLayerProps {
   onRoomMouseLeave: (code: string) => void;
 }
 
+function matchesBlockOrigin(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number]
+): boolean {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+}
+
+function matchesConfiguredBlock(
+  node: SpatialLandmarkInfo,
+  block: CampusBlockSvgConfig
+): boolean {
+  return (
+    node.blockFilterKey === block.blockFilterKey &&
+    matchesBlockOrigin(node.blockOrigin, block.origin)
+  );
+}
+
 export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
   nodeByCode,
   selectedRoomCode,
@@ -29,11 +47,9 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
   onRoomMouseLeave,
 }) => {
   const allNodes = Array.from(nodeByCode.values());
-  const knownBlockKeys = new Set(
-    CAMPUS_BLOCKS_CONFIG.map((block) => block.blockFilterKey)
-  );
   const dynamicBlockNodes = allNodes.filter(
-    (node) => !knownBlockKeys.has(node.blockFilterKey)
+    (node) =>
+      !CAMPUS_BLOCKS_CONFIG.some((block) => matchesConfiguredBlock(node, block))
   );
 
   const renderNode = (node: SpatialLandmarkInfo) => (
@@ -51,11 +67,6 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
       onMouseLeave={onRoomMouseLeave}
     />
   );
-
-  const renderRoomNode = (code: string) => {
-    const node = nodeByCode.get(code);
-    return node ? renderNode(node) : null;
-  };
 
   return (
     <>
@@ -93,14 +104,8 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
 
       {/* Blocos Principais do Campus (Blocos 1 a 7, Giovanelli e LASP) */}
       {CAMPUS_BLOCKS_CONFIG.map((block) => {
-        const staticCodes = new Set([
-          ...block.roomCodes,
-          ...(block.annex?.roomCodes ?? []),
-        ]);
-        const dynamicNodesInBlock = allNodes.filter(
-          (node) =>
-            node.blockFilterKey === block.blockFilterKey &&
-            !staticCodes.has(node.code)
+        const blockNodes = allNodes.filter((node) =>
+          matchesConfiguredBlock(node, block)
         );
         return (
           <g
@@ -108,15 +113,12 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
             transform={block.transform} filter="url(#building-shadow)"
           >
             {block.annex && (
-              <>
-                <rect
-                  x={block.annex.rect.x} y={block.annex.rect.y}
-                  width={block.annex.rect.width} height={block.annex.rect.height}
-                  rx={block.annex.rect.rx} fill={block.annex.rect.fill}
-                  stroke={block.annex.rect.stroke} strokeWidth={block.annex.rect.strokeWidth}
-                />
-                {block.annex.roomCodes.map(renderRoomNode)}
-              </>
+              <rect
+                x={block.annex.rect.x} y={block.annex.rect.y}
+                width={block.annex.rect.width} height={block.annex.rect.height}
+                rx={block.annex.rect.rx} fill={block.annex.rect.fill}
+                stroke={block.annex.rect.stroke} strokeWidth={block.annex.rect.strokeWidth}
+              />
             )}
 
             <rect
@@ -143,13 +145,12 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
               {block.label.text}
             </text>
 
-            {block.roomCodes.map(renderRoomNode)}
-            {dynamicNodesInBlock.map(renderNode)}
+            {blockNodes.map(renderNode)}
           </g>
         );
       })}
 
-      {/* Blocos inéditos criados via CRUD fora da planta fixa */}
+      {/* Blocos inéditos ou nós com blockOrigin customizado vindo da API */}
       {dynamicBlockNodes.length > 0 && (
         <g id="group-dynamic-blocks">
           {dynamicBlockNodes.map((node) => {
@@ -168,4 +169,3 @@ export const MapBlocksLayer: React.FC<MapBlocksLayerProps> = ({
     </>
   );
 };
-
