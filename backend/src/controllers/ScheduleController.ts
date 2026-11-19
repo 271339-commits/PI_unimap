@@ -14,6 +14,17 @@ const createScheduleSchema = z.object({
 
 export class ScheduleController {
   /**
+   * GET /api/v1/schedules/config
+   */
+  async getScheduleConfig(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      res.status(200).json(scheduleService.getScheduleConfig());
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * GET /api/v1/schedules/agenda
    */
   async getAgenda(req: Request, res: Response, next: NextFunction): Promise<void> {

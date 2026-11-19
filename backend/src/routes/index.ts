@@ -27,6 +27,9 @@ apiRouter.get('/auth/me', authenticate, (req, res, next) => authController.me(re
 apiRouter.get('/environments/occupancy', (req, res, next) =>
   occupancyController.getEnvironmentsOccupancy(req, res, next)
 );
+apiRouter.get('/schedules/config', (req, res, next) =>
+  scheduleController.getScheduleConfig(req, res, next)
+);
 apiRouter.get('/schedules/agenda', (req, res, next) =>
   scheduleController.getAgenda(req, res, next)
 );

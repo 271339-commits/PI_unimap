@@ -19,8 +19,12 @@ export {
 export type { AgendaFilterParams } from './scheduleAgendaService';
 export { getScheduleAgenda } from './scheduleAgendaService';
 
-export type { CreateOfficialScheduleInput } from './scheduleManagementService';
+export type {
+  CreateOfficialScheduleInput,
+  ScheduleConfigDTO,
+} from './scheduleManagementService';
 export {
   createOfficialSchedule,
   deactivateOfficialSchedule,
+  getScheduleConfig,
 } from './scheduleManagementService';

@@ -162,3 +162,21 @@ export function resolveSaoPauloReferenceDate(referenceAt?: Date | string | null)
   return candidate;
 }
 
+export interface SaoPauloYearBounds {
+  year: number;
+  validFrom: Date;
+  validUntil: Date;
+}
+
+/**
+ * Retorna os limites anuais do ano letivo (01/01 00:00:00.000-03:00 até 31/12 23:59:59.999-03:00) em America/Sao_Paulo.
+ */
+export function buildSaoPauloYearBounds(referenceAt?: Date | string): SaoPauloYearBounds {
+  const { year } = extractSaoPauloParts(resolveSaoPauloReferenceDate(referenceAt));
+  return {
+    year,
+    validFrom: new Date(`${year}-01-01T00:00:00.000-03:00`),
+    validUntil: new Date(`${year}-12-31T23:59:59.999-03:00`),
+  };
+}
+

@@ -1,4 +1,5 @@
 import { OperationalChangeType } from '@prisma/client';
+import { env } from '../../config/env';
 import { infrastructureRepository } from '../../repositories/infrastructure.repository';
 import { scheduleRepository, ScheduleWithDetails } from '../../repositories/schedule.repository';
 import { AppError } from '../../utils/errors';
@@ -21,7 +22,7 @@ function resolveOperationWindow(input: RegisterOperationInput): {
     : new Date(refDate.getTime() - 60 * 1000);
   const endsAt = input.endsAt
     ? new Date(input.endsAt)
-    : new Date(refDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+    : new Date(refDate.getTime() + env.DEFAULT_OPERATION_DURATION_DAYS * 24 * 60 * 60 * 1000);
 
   if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || startsAt >= endsAt) {
     throw new AppError(

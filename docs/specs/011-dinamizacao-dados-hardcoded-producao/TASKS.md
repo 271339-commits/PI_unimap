@@ -8,7 +8,7 @@
 
 ## Fila de Execução (Loop Engineering)
 
-### [ ] T01 — [BACKEND] Parametrizar `env.ts`, `shiftScheduler.ts`, Prazos/Vigências em `America/Sao_Paulo` e Expor `GET /schedules/config` (`#17` / `3.3`, `3.4`)
+### [x] T01 — [BACKEND] Parametrizar `env.ts`, `shiftScheduler.ts`, Prazos/Vigências em `America/Sao_Paulo` e Expor `GET /schedules/config` (`#17` / `3.3`, `3.4`)
 - **Depende de:** Nenhuma
 - **CAs atendidos:** CA-01, CA-02, CA-07
 - **Arquivos permitidos:**
