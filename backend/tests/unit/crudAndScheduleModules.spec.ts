@@ -62,6 +62,7 @@ describe('Submódulos de CrudService e ScheduleService — Isolado com Mocks', (
 
   it('infrastructureCrudService valida regra D10/D11 (3 dígitos), audita e emite socket CRUD_UPDATE', async () => {
     const createEnvSpy = vi.spyOn(infrastructureRepository, 'createEnvironment').mockResolvedValue(env305 as never);
+    vi.spyOn(infrastructureRepository, 'findFloorWithBlockAndSiblingPositions').mockResolvedValue({ ...FLOOR_3_0, environments: [] } as never);
     const updateBlockSpy = vi.spyOn(infrastructureRepository, 'updateBlockActive').mockResolvedValue({ ...UNIFIO_BLOCKS.block2, isActive: false });
     const updateEnvSpy = vi.spyOn(infrastructureRepository, 'updateEnvironmentActive').mockResolvedValue({ ...env208, isActive: true });
     const auditSpy = vi.spyOn(auditRepository, 'create').mockResolvedValue({ id: 'aud-crud' } as never);

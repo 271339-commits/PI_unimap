@@ -1,4 +1,4 @@
-import { AuditOrigin } from '@prisma/client';
+import { AuditOrigin, Prisma } from '@prisma/client';
 import { auditRepository } from '../../repositories/audit.repository';
 import {
   CreateBlockInput,
@@ -8,6 +8,7 @@ import {
 } from '../../repositories/infrastructure.repository';
 import { AppError } from '../../utils/errors';
 import { emitOccupancyUpdated } from '../../websocket/socket';
+import { resolveEnvironmentMapPosition } from './environmentSpatialResolver';
 
 export type { CreateBlockInput, CreateFloorInput, CreateEnvironmentInput };
 
@@ -36,6 +37,32 @@ function emitCrudOccupancyUpdate(reason: string) {
   });
 }
 
+async function resolveCrudMapPosition(
+  code: string,
+  data: CreateEnvironmentInput
+): Promise<Prisma.InputJsonValue | undefined> {
+  if (data.mapPosition !== undefined) {
+    return data.mapPosition;
+  }
+
+  const floor = await infrastructureRepository.findFloorWithBlockAndSiblingPositions(data.floorId);
+  if (!floor) {
+    return undefined;
+  }
+
+  const siblingPositions = floor.block?.floors
+    ? floor.block.floors.flatMap((f) => f.environments ?? [])
+    : floor.environments ?? [];
+
+  return resolveEnvironmentMapPosition({
+    code,
+    blockCode: floor.block.code,
+    blockName: floor.block.name,
+    floorName: floor.name,
+    siblingPositions,
+  }) as unknown as Prisma.InputJsonValue;
+}
+
 /**
  * Lista todos os blocos acadêmicos com seus andares e ambientes vinculados.
  */
@@ -52,15 +79,7 @@ export async function createBlock(data: CreateBlockInput, adminUserId: string) {
     name: data.name.trim(),
     description: data.description?.trim() || null,
   });
-
-  await recordAdminAudit(
-    'BLOCK_CREATED',
-    'Block',
-    block.id,
-    `Bloco cadastrado: ${block.name} (Código ${block.code})`,
-    adminUserId
-  );
-
+  await recordAdminAudit('BLOCK_CREATED', 'Block', block.id, `Bloco cadastrado: ${block.name} (Código ${block.code})`, adminUserId);
   return block;
 }
 
@@ -69,7 +88,6 @@ export async function createBlock(data: CreateBlockInput, adminUserId: string) {
  */
 export async function toggleBlockActive(id: string, isActive: boolean, adminUserId: string) {
   const block = await infrastructureRepository.updateBlockActive(id, isActive);
-
   await recordAdminAudit(
     isActive ? 'BLOCK_ACTIVATED' : 'BLOCK_DEACTIVATED',
     'Block',
@@ -77,9 +95,7 @@ export async function toggleBlockActive(id: string, isActive: boolean, adminUser
     `Bloco ${block.code} (${block.name}) ${isActive ? 'reativado' : 'desativado logicamente'}`,
     adminUserId
   );
-
   emitCrudOccupancyUpdate(`Status do Bloco ${block.code} alterado`);
-
   return block;
 }
 
@@ -99,15 +115,7 @@ export async function createFloor(data: CreateFloorInput, adminUserId: string) {
     level: data.level,
     name: data.name.trim(),
   });
-
-  await recordAdminAudit(
-    'FLOOR_CREATED',
-    'Floor',
-    floor.id,
-    `Andar cadastrado: ${floor.name} (Nível ${floor.level}) no ${floor.block.name}`,
-    adminUserId
-  );
-
+  await recordAdminAudit('FLOOR_CREATED', 'Floor', floor.id, `Andar cadastrado: ${floor.name} (Nível ${floor.level}) no ${floor.block.name}`, adminUserId);
   return floor;
 }
 
@@ -120,7 +128,7 @@ export async function listEnvironments() {
 
 /**
  * Cadastra um novo ambiente validando código de 3 dígitos (D10/D11),
- * registrando auditoria e emitindo evento de atualização em tempo real.
+ * resolvendo coordenadas SVG sem colisão e emitindo evento de atualização em tempo real.
  */
 export async function createEnvironment(data: CreateEnvironmentInput, adminUserId: string) {
   const code = data.code.trim();
@@ -132,13 +140,14 @@ export async function createEnvironment(data: CreateEnvironmentInput, adminUserI
     );
   }
 
+  const mapPosition = await resolveCrudMapPosition(code, data);
   const env = await infrastructureRepository.createEnvironment({
     code,
     name: data.name.trim(),
     type: data.type,
     capacity: data.capacity ?? 40,
     floorId: data.floorId,
-    mapPosition: data.mapPosition ?? { x: 1, y: 1, width: 1, height: 1 },
+    mapPosition,
   });
 
   await recordAdminAudit(
@@ -148,9 +157,7 @@ export async function createEnvironment(data: CreateEnvironmentInput, adminUserI
     `Ambiente cadastrado: ${env.code} - ${env.name} (${env.floor.block.name}, ${env.floor.name})`,
     adminUserId
   );
-
   emitCrudOccupancyUpdate(`Novo ambiente cadastrado: Sala ${env.code}`);
-
   return env;
 }
 
@@ -159,7 +166,6 @@ export async function createEnvironment(data: CreateEnvironmentInput, adminUserI
  */
 export async function toggleEnvironmentActive(id: string, isActive: boolean, adminUserId: string) {
   const env = await infrastructureRepository.updateEnvironmentActive(id, isActive);
-
   await recordAdminAudit(
     isActive ? 'ENVIRONMENT_ACTIVATED' : 'ENVIRONMENT_DEACTIVATED',
     'Environment',
@@ -167,9 +173,7 @@ export async function toggleEnvironmentActive(id: string, isActive: boolean, adm
     `Ambiente ${env.code} (${env.name}) ${isActive ? 'ativado' : 'inativado administrativamente (RN06)'}`,
     adminUserId
   );
-
   emitCrudOccupancyUpdate(`Ambiente ${env.code} ${isActive ? 'ativado' : 'inativado'}`);
-
   return env;
 }
 

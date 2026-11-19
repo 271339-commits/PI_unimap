@@ -1,6 +1,7 @@
 import { ImpedimentSeverity } from '@prisma/client';
 import { EnvironmentWithOccupancyRelations } from '../../repositories/environment.repository';
 import {
+  EnvironmentMapPositionDTO,
   EnvironmentPhysicalStatus,
   EvaluatedEnvironmentDTO,
 } from '../../types/occupancy.types';
@@ -70,7 +71,8 @@ export function evaluateEnvironmentPrecedence(
       level: env.floor.level,
       name: env.floor.name,
     },
-    mapPosition: (env.mapPosition as Record<string, number> | null) ?? null,
+    mapPosition:
+      (env.mapPosition as EnvironmentMapPositionDTO | Record<string, unknown> | null) ?? null,
   };
 
   const nextScheduledOccupation = computeNextScheduledOccupation(env, spParts);

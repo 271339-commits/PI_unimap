@@ -91,6 +91,19 @@ export interface NextScheduledOccupationDTO {
   originEnvironmentCode?: string;
 }
 
+export interface EnvironmentMapPositionDTO {
+  originX: number;
+  originY: number;
+  rotationDeg: number;
+  localX: number;
+  localY: number;
+  routeWaypoints?: Array<[number, number]>;
+  shortLabel?: string;
+  blockFilterKey?: string;
+  walkTime?: string;
+  sector?: string;
+}
+
 export interface EvaluatedEnvironmentDTO {
   id: string;
   code: string;
@@ -108,7 +121,7 @@ export interface EvaluatedEnvironmentDTO {
     level: number;
     name: string;
   };
-  mapPosition: Record<string, number> | null;
+  mapPosition: EnvironmentMapPositionDTO | Record<string, unknown> | null;
   status: EnvironmentPhysicalStatus;
   /** @deprecated Presentation responsibility is isolated in occupancyPresentation.ts; kept in DTO for HTTP backward compatibility. */
   statusLabel: string;

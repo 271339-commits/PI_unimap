@@ -104,6 +104,28 @@ export class InfrastructureRepository {
     });
   }
 
+  async findFloorWithBlockAndSiblingPositions(floorId: string) {
+    return prisma.floor.findUnique({
+      where: { id: floorId },
+      include: {
+        environments: {
+          select: { code: true, mapPosition: true },
+        },
+        block: {
+          include: {
+            floors: {
+              include: {
+                environments: {
+                  select: { code: true, mapPosition: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
   async createEnvironment(data: CreateEnvironmentInput) {
     return prisma.environment.create({
       data: {
@@ -113,7 +135,7 @@ export class InfrastructureRepository {
         capacity: data.capacity ?? 40,
         floorId: data.floorId,
         isActive: true,
-        mapPosition: data.mapPosition ?? { x: 1, y: 1, width: 1, height: 1 },
+        ...(data.mapPosition !== undefined ? { mapPosition: data.mapPosition } : {}),
       },
       include: {
         floor: { include: { block: true } },

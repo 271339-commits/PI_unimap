@@ -38,7 +38,7 @@
 
 ---
 
-### [ ] T02 — [BACKEND] Remover Placeholder de `CrudService`, Resolver `mapPosition` SVG Real no CRUD e Tipar DTO Espacial (`#18` / `3.1`)
+### [x] T02 — [BACKEND] Remover Placeholder de `CrudService`, Resolver `mapPosition` SVG Real no CRUD e Tipar DTO Espacial (`#18` / `3.1`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-03, CA-07
 - **Arquivos permitidos:**

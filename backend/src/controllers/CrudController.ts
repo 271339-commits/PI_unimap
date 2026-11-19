@@ -1,56 +1,16 @@
+import type { Prisma } from '@prisma/client';
 import { Request, Response, NextFunction } from 'express';
-import { z } from 'zod';
-import { EnvironmentType } from '@prisma/client';
 import { crudService } from '../services/CrudService';
-
-const createBlockSchema = z.object({
-  code: z.string().min(1),
-  name: z.string().min(2),
-  description: z.string().optional(),
-});
-
-const createFloorSchema = z.object({
-  blockId: z.string().uuid(),
-  level: z.number().int().min(0).max(20),
-  name: z.string().min(2),
-});
-
-const createEnvironmentSchema = z.object({
-  code: z.string().regex(/^\d{3}$/, 'O código deve ter 3 dígitos (Ex: 208, 709, 712)'),
-  name: z.string().min(2),
-  type: z.nativeEnum(EnvironmentType).default(EnvironmentType.CLASSROOM),
-  capacity: z.number().int().positive().optional(),
-  floorId: z.string().uuid(),
-});
-
-const createProfessorSchema = z.object({
-  name: z.string().min(3),
-  email: z.string().email().optional().or(z.literal('')),
-  registration: z.string().optional(),
-});
-
-const createSubjectSchema = z.object({
-  code: z.string().min(2),
-  name: z.string().min(3),
-});
-
-const createClassGroupSchema = z.object({
-  name: z.string().min(2),
-  semester: z.number().int().min(1).max(12),
-  shift: z.string().min(2),
-  year: z.number().int().min(2020).max(2050),
-  courseId: z.string().uuid(),
-});
-
-const createLessonSchema = z.object({
-  subjectId: z.string().uuid(),
-  professorId: z.string().uuid(),
-  classGroupId: z.string().uuid(),
-});
-
-const toggleActiveSchema = z.object({
-  isActive: z.boolean(),
-});
+import {
+  createBlockSchema,
+  createClassGroupSchema,
+  createEnvironmentSchema,
+  createFloorSchema,
+  createLessonSchema,
+  createProfessorSchema,
+  createSubjectSchema,
+  toggleActiveSchema,
+} from './crudSchemas';
 
 export class CrudController {
   // Blocos
@@ -118,7 +78,13 @@ export class CrudController {
   async createEnvironment(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const parsed = createEnvironmentSchema.parse(req.body);
-      const env = await crudService.createEnvironment(parsed, req.user!.sub);
+      const env = await crudService.createEnvironment(
+        {
+          ...parsed,
+          mapPosition: parsed.mapPosition as Prisma.InputJsonValue | undefined,
+        },
+        req.user!.sub
+      );
       res.status(201).json(env);
     } catch (error) {
       next(error);
@@ -188,4 +154,3 @@ export class CrudController {
 }
 
 export const crudController = new CrudController();
-
