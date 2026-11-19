@@ -56,7 +56,7 @@ export const HistoryAndCrudPage: React.FC = () => {
           onClick={openLoginModal}
           className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
         >
-          Autenticar como Admin (`coord.es@unifio.edu.br`)
+          Autenticar como Administrador (Coordenação)
         </button>
       </div>
     );

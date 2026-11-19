@@ -3,12 +3,13 @@ import { AlertCircle, LogIn, ShieldCheck, X } from 'lucide-react';
 import { extractApiErrorMessage, loginRequest } from '../../services/api';
 import type { AuthUser } from '../../types/api';
 import { LoginCredentialsFields } from './LoginCredentialsFields';
-import { DEFAULT_DEMO_PASSWORD, STUDENT_DEMO_EMAIL } from './loginModalPresets';
+import { getInitialDemoCredentials } from './loginModalPresets';
 
 interface LoginModalDialogProps {
   dialogRef: React.RefObject<HTMLDialogElement>;
   openResetNonce: number;
   initialStudentTerm: string;
+  availableClassGroups?: string[];
   onRequestClose: () => void;
   onLoginSuccess: (result: { token: string; user: AuthUser }, selectedTerm: string) => void;
 }
@@ -17,11 +18,12 @@ export const LoginModalDialog: React.FC<LoginModalDialogProps> = ({
   dialogRef,
   openResetNonce,
   initialStudentTerm,
+  availableClassGroups = [],
   onRequestClose,
   onLoginSuccess,
 }) => {
-  const [email, setEmail] = useState(STUDENT_DEMO_EMAIL);
-  const [password, setPassword] = useState(DEFAULT_DEMO_PASSWORD);
+  const [email, setEmail] = useState(() => getInitialDemoCredentials().email);
+  const [password, setPassword] = useState(() => getInitialDemoCredentials().password);
   const [selectedTermInModal, setSelectedTermInModal] = useState(initialStudentTerm);
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -125,6 +127,7 @@ export const LoginModalDialog: React.FC<LoginModalDialogProps> = ({
           email={email}
           password={password}
           selectedTermInModal={selectedTermInModal}
+          availableClassGroups={availableClassGroups}
           showPassword={showPassword}
           onSelectProfile={(profileEmail, profilePassword) => {
             setEmail(profileEmail);

@@ -1,13 +1,14 @@
 import React, { useId } from 'react';
 import { GraduationCap } from 'lucide-react';
-import { OFFICIAL_CLASS_GROUPS } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { FILTER_CHIPS } from '../../constants/mapConfig';
 
-interface MapFilterBarProps {
+export interface MapFilterBarProps {
   studentClassGroup: string;
   onSelectStudentTerm: (term: string) => void;
   activeFilter: string;
   onSelectFilter: (filterKey: string) => void;
+  dynamicBlockFilterKeys?: string[];
 }
 
 export const MapFilterBar: React.FC<MapFilterBarProps> = ({
@@ -15,8 +16,31 @@ export const MapFilterBar: React.FC<MapFilterBarProps> = ({
   onSelectStudentTerm,
   activeFilter,
   onSelectFilter,
+  dynamicBlockFilterKeys,
 }) => {
+  const { availableClassGroups } = useAuth();
   const studentTurmaSelectId = useId();
+
+  const classGroupOptions =
+    availableClassGroups.length === 0
+      ? studentClassGroup
+        ? [studentClassGroup]
+        : []
+      : studentClassGroup && !availableClassGroups.includes(studentClassGroup)
+        ? [studentClassGroup, ...availableClassGroups]
+        : availableClassGroups;
+
+  const knownFilterKeys = new Set(FILTER_CHIPS.map((chip) => chip.key));
+  const extraBlockChips = Array.from(
+    new Set(
+      (dynamicBlockFilterKeys ?? [])
+        .map((key) => key.trim())
+        .filter((key) => key.length > 0 && !knownFilterKeys.has(key))
+    )
+  ).map((key) => ({ key, label: key, dotClass: undefined }));
+
+  const allFilterChips =
+    extraBlockChips.length > 0 ? [...FILTER_CHIPS, ...extraBlockChips] : FILTER_CHIPS;
 
   return (
     <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
@@ -35,7 +59,7 @@ export const MapFilterBar: React.FC<MapFilterBarProps> = ({
           onChange={(e) => onSelectStudentTerm(e.target.value)}
           className="bg-transparent text-sky-300 font-bold text-xs min-h-[44px] focus:outline-none cursor-pointer"
         >
-          {OFFICIAL_CLASS_GROUPS.map((turma) => (
+          {classGroupOptions.map((turma) => (
             <option
               key={turma}
               value={turma}
@@ -47,7 +71,7 @@ export const MapFilterBar: React.FC<MapFilterBarProps> = ({
         </select>
       </div>
 
-      {FILTER_CHIPS.map((chip) => {
+      {allFilterChips.map((chip) => {
         const isActive = activeFilter === chip.key;
         return (
           <button
@@ -74,4 +98,3 @@ export const MapFilterBar: React.FC<MapFilterBarProps> = ({
     </div>
   );
 };
-

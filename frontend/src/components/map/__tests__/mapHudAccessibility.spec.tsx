@@ -15,17 +15,15 @@ import { MapStudentGuideCard } from '../MapStudentGuideCard';
 import { MapZoomControls } from '../MapZoomControls';
 import type { StudentSmartGuideInfo } from '../useMapSearchAndGuide';
 
-vi.mock('../../../context/AuthContext', async () => {
-  const { OFFICIAL_CLASS_GROUPS } = await import('../../auth/loginModalPresets');
-  return {
-    OFFICIAL_CLASS_GROUPS,
-    useAuth: () => ({
-      user: null, isAdmin: false, isStudent: true, isProfessor: false, isLoading: false,
-      studentClassGroup: '6º Termo A', setStudentClassGroup: vi.fn(),
-      openLoginModal: vi.fn(), closeLoginModal: vi.fn(), logout: vi.fn(),
-    }),
-  };
-});
+vi.mock('../../../context/AuthContext', () => ({
+  useAuth: () => ({
+    user: null, isAdmin: false, isStudent: true, isProfessor: false, isLoading: false,
+    studentClassGroup: '6º Termo A',
+    availableClassGroups: ['2º Termo A', '4º Termo A', '6º Termo A', '8º Termo'],
+    setStudentClassGroup: vi.fn(),
+    openLoginModal: vi.fn(), closeLoginModal: vi.fn(), logout: vi.fn(),
+  }),
+}));
 vi.mock('../../../pages/AgendaPage', () => ({ AgendaPage: () => <div data-mock="agenda" /> }));
 vi.mock('../../../pages/OperationsAdminPage', () => ({ OperationsAdminPage: () => <div data-mock="ops" /> }));
 vi.mock('../../../pages/HistoryAndCrudPage', () => ({ HistoryAndCrudPage: () => <div data-mock="history" /> }));

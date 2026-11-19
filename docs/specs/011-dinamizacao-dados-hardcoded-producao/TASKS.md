@@ -89,7 +89,7 @@
 
 ---
 
-### [ ] T04 — [FRONTEND] Consumir Turmas de `GET /academic/catalog` e Restringir Credenciais Demo a `import.meta.env.DEV` (`#16` / `3.2`)
+### [x] T04 — [FRONTEND] Consumir Turmas de `GET /academic/catalog` e Restringir Credenciais Demo a `import.meta.env.DEV` (`#16` / `3.2`)
 - **Depende de:** T01
 - **CAs atendidos:** CA-04, CA-07
 - **Arquivos permitidos:**
