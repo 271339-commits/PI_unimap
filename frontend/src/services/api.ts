@@ -7,6 +7,7 @@ export {
 export { fetchMeRequest, loginRequest } from './authApi';
 export {
   fetchEnvironmentsOccupancy,
+  fetchScheduleConfig,
   fetchSchedulesAgenda,
 } from './occupancyAgendaApi';
 export {

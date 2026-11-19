@@ -38,19 +38,10 @@ export const MapPage: React.FC<MapPageProps> = ({
   const [releaseFeedback, setReleaseFeedback] = useState<string | null>(null);
 
   const {
-    occupancyData,
-    isFetching,
-    allEvaluatedEnvironments,
-    searchDropdownResults,
-    highlightedSearchCodes,
-    studentSmartGuide,
-    selectedNode,
-  } = useMapSearchAndGuide({
-    simulatedAt,
-    searchTerm,
-    studentClassGroup,
-    selectedRoomCode,
-  });
+    occupancyData, isFetching, allEvaluatedEnvironments,
+    searchDropdownResults, highlightedSearchCodes, studentSmartGuide, selectedNode,
+    simulationPresets, dynamicBlockFilterKeys,
+  } = useMapSearchAndGuide({ simulatedAt, searchTerm, studentClassGroup, selectedRoomCode });
 
   const handleFocusAndSelectNode = (code: string) => {
     setSelectedRoomCode(code);
@@ -130,6 +121,8 @@ export const MapPage: React.FC<MapPageProps> = ({
         isFetching={isFetching}
         activeOverlay={activeOverlay}
         setActiveOverlay={setActiveOverlay}
+        simulationPresets={simulationPresets}
+        dynamicBlockFilterKeys={dynamicBlockFilterKeys}
       />
 
       {/* 3. CARD FLUTUANTE DE AVISO DA PRÓXIMA AULA DO ALUNO */}

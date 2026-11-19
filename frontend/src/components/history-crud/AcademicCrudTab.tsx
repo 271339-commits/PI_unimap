@@ -1,5 +1,5 @@
 import React from 'react';
-import { AcademicCatalogResponse } from '../../types/api';
+import { AcademicCatalogResponse, AcademicTimeSlotConfig } from '../../types/api';
 import { FlattenedEnvironmentItem } from './historyCrudConstants';
 import { CreateScheduleFormValues } from './useHistoryAndCrud';
 import { OfficialScheduleAllocationForm } from './OfficialScheduleAllocationForm';
@@ -8,6 +8,7 @@ import { AcademicCatalogForms } from './AcademicCatalogForms';
 interface AcademicCrudTabProps {
   catalog: AcademicCatalogResponse | undefined;
   allEnvironments: FlattenedEnvironmentItem[];
+  scheduleSlotOptions?: AcademicTimeSlotConfig[];
   onCreateSchedule: (input: CreateScheduleFormValues) => Promise<boolean>;
   onCreateProfessor: (name: string, email: string) => Promise<boolean>;
   onCreateSubject: (code: string, name: string) => Promise<boolean>;
@@ -21,6 +22,7 @@ interface AcademicCrudTabProps {
 export const AcademicCrudTab: React.FC<AcademicCrudTabProps> = ({
   catalog,
   allEnvironments,
+  scheduleSlotOptions,
   onCreateSchedule,
   onCreateProfessor,
   onCreateSubject,
@@ -31,6 +33,7 @@ export const AcademicCrudTab: React.FC<AcademicCrudTabProps> = ({
       <OfficialScheduleAllocationForm
         catalog={catalog}
         allEnvironments={allEnvironments}
+        slotOptions={scheduleSlotOptions}
         onCreateSchedule={onCreateSchedule}
       />
 

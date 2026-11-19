@@ -10,12 +10,14 @@ import {
   fetchAcademicCatalog,
   fetchAuditHistory,
   fetchBlocksCatalog,
+  fetchScheduleConfig,
   toggleEnvironmentActiveRequest,
 } from '../../services/api';
 import { AuditOrigin, EnvironmentType } from '../../types/api';
 import {
   FlattenedEnvironmentItem,
   FlattenedFloorItem,
+  mergeScheduleSlotOptions,
   ScheduleTimeSlot,
 } from './historyCrudConstants';
 
@@ -46,15 +48,14 @@ export function useHistoryAndCrud(isAdmin: boolean) {
     enabled: isAdmin,
   });
 
-  const { data: blocks = [] } = useQuery({
-    queryKey: ['blocks'],
-    queryFn: fetchBlocksCatalog,
+  const { data: blocks = [] } = useQuery({ queryKey: ['blocks'], queryFn: fetchBlocksCatalog });
+  const { data: catalog } = useQuery({ queryKey: ['academic-catalog'], queryFn: fetchAcademicCatalog });
+  const { data: scheduleConfig } = useQuery({
+    queryKey: ['schedule-config'],
+    queryFn: fetchScheduleConfig,
+    staleTime: 300_000,
   });
-
-  const { data: catalog } = useQuery({
-    queryKey: ['academic-catalog'],
-    queryFn: fetchAcademicCatalog,
-  });
+  const scheduleSlotOptions = mergeScheduleSlotOptions(scheduleConfig?.timeSlots);
 
   const allFloors: FlattenedFloorItem[] = blocks.flatMap((b) =>
     b.floors.map((fl) => ({ ...fl, blockCode: b.code, blockName: b.name }))
@@ -156,6 +157,11 @@ export function useHistoryAndCrud(isAdmin: boolean) {
     const environmentId = input.environmentId || allEnvironments[0]?.id;
     if (!lessonId || !environmentId) return false;
     const [startTime, endTime] = input.slot.split('-');
+    if (!startTime || !endTime || startTime >= endTime) {
+      setFeedbackSuccess(null);
+      setFeedbackError('Informe uma faixa horária válida (início < término).');
+      return false;
+    }
     return runMutation(
       () =>
         createOfficialScheduleRequest({
@@ -178,6 +184,7 @@ export function useHistoryAndCrud(isAdmin: boolean) {
     catalog,
     allFloors,
     allEnvironments,
+    scheduleSlotOptions,
     feedbackError,
     feedbackSuccess,
     createEnvironment,

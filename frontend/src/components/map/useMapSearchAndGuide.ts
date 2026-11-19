@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchEnvironmentsOccupancy } from '../../services/api';
+import { fetchEnvironmentsOccupancy, fetchScheduleConfig } from '../../services/api';
 import { EvaluatedEnvironmentDTO } from '../../types/api';
 import {
   buildSpatialNodes,
+  FILTER_CHIPS,
+  parseSimulationPresets,
+  SimulationPresetConfig,
   SpatialLandmarkInfo,
 } from '../../constants/mapConfig';
 import {
@@ -12,14 +15,11 @@ import {
   StudentSmartGuideInfo,
 } from './mapSearchAndGuideUtils';
 
-export type FloatingOverlayTab =
-  | 'AGENDA'
-  | 'OPERATIONS'
-  | 'HISTORY_CRUD'
-  | null;
-
+export type FloatingOverlayTab = 'AGENDA' | 'OPERATIONS' | 'HISTORY_CRUD' | null;
 export type { StudentSmartGuideInfo };
 export { getTodayDateStringSP } from '../../utils/timezone';
+
+const KNOWN_FILTER_KEYS = new Set(FILTER_CHIPS.map((c) => c.key));
 
 interface UseMapSearchAndGuideParams {
   simulatedAt: string | undefined;
@@ -29,32 +29,28 @@ interface UseMapSearchAndGuideParams {
 }
 
 export function useMapSearchAndGuide({
-  simulatedAt,
-  searchTerm,
-  studentClassGroup,
-  selectedRoomCode,
+  simulatedAt, searchTerm, studentClassGroup, selectedRoomCode,
 }: UseMapSearchAndGuideParams) {
   const { data: occupancyData, isFetching } = useQuery({
     queryKey: ['occupancy', simulatedAt],
-    queryFn: () =>
-      fetchEnvironmentsOccupancy({
-        at: simulatedAt,
-      }),
+    queryFn: () => fetchEnvironmentsOccupancy({ at: simulatedAt }),
     refetchInterval: simulatedAt ? false : 30_000,
   });
 
-  const allEvaluatedEnvironments: EvaluatedEnvironmentDTO[] =
-    occupancyData?.environments ?? [];
+  const { data: scheduleConfig } = useQuery({
+    queryKey: ['schedule-config'],
+    queryFn: fetchScheduleConfig,
+    staleTime: 300_000,
+  });
+
+  const allEvaluatedEnvironments: EvaluatedEnvironmentDTO[] = occupancyData?.environments ?? [];
 
   const spatialNodes = useMemo(
     () => buildSpatialNodes(allEvaluatedEnvironments),
     [allEvaluatedEnvironments]
   );
 
-  const {
-    results: searchDropdownResults,
-    highlightedCodes: highlightedSearchCodes,
-  } = useMemo(
+  const { results: searchDropdownResults, highlightedCodes: highlightedSearchCodes } = useMemo(
     () => filterSpatialNodesForSearch(spatialNodes, searchTerm),
     [spatialNodes, searchTerm]
   );
@@ -66,12 +62,28 @@ export function useMapSearchAndGuide({
 
   const selectedNode: SpatialLandmarkInfo | null = useMemo(() => {
     if (!selectedRoomCode) return null;
-    return (
-      spatialNodes.find(
-        (n) => n.code === selectedRoomCode || n.id === selectedRoomCode
-      ) ?? null
-    );
+    return spatialNodes.find((n) => n.code === selectedRoomCode || n.id === selectedRoomCode) ?? null;
   }, [spatialNodes, selectedRoomCode]);
+
+  const simulationPresets: SimulationPresetConfig[] = useMemo(
+    () =>
+      scheduleConfig?.simulationPresets?.length
+        ? scheduleConfig.simulationPresets
+        : parseSimulationPresets(),
+    [scheduleConfig]
+  );
+
+  const dynamicBlockFilterKeys = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          spatialNodes
+            .map((node) => node.blockFilterKey.trim())
+            .filter((key) => key.length > 0 && !KNOWN_FILTER_KEYS.has(key))
+        )
+      ),
+    [spatialNodes]
+  );
 
   return {
     occupancyData,
@@ -82,5 +94,7 @@ export function useMapSearchAndGuide({
     highlightedSearchCodes,
     studentSmartGuide,
     selectedNode,
+    simulationPresets,
+    dynamicBlockFilterKeys,
   };
 }

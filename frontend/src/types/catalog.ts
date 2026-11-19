@@ -61,3 +61,22 @@ export interface AcademicCatalogResponse {
     classGroup: { id: string; name: string; semester: number; shift: string };
   }[];
 }
+
+export interface AcademicTimeSlotConfig {
+  value: string;
+  label: string;
+}
+
+export interface SimulationPresetConfig {
+  time: string;
+  label: string;
+  hasPlayIcon: boolean;
+}
+
+export interface ScheduleConfigResponse {
+  timezone: string;
+  timeSlots: AcademicTimeSlotConfig[];
+  simulationPresets: SimulationPresetConfig[];
+  shiftTransitions: Record<string, { actionType: string; description: string }>;
+  activeDaysOfWeek: number[];
+}

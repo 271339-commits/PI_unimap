@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { SpatialLandmarkInfo } from '../../constants/mapConfig';
+import { SimulationPresetConfig, SpatialLandmarkInfo } from '../../constants/mapConfig';
 import { FloatingOverlayTab, getTodayDateStringSP } from './useMapSearchAndGuide';
 import { resolveSimulatorFieldsSP } from '../../utils/timezone';
 import { MapHeaderQuickActions } from './MapHeaderQuickActions';
@@ -26,6 +26,8 @@ interface MapFloatingHeaderProps {
   isFetching: boolean;
   activeOverlay: FloatingOverlayTab;
   setActiveOverlay: (overlay: FloatingOverlayTab) => void;
+  simulationPresets?: SimulationPresetConfig[];
+  dynamicBlockFilterKeys?: string[];
 }
 
 export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
@@ -33,6 +35,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
   activeFilter, onSelectFilter, onResetAndRecenter, onSelectRoomAndFocus,
   onSelectStudentTerm, simulatedAt, setSimulatedAt, evaluatedDayOfWeekLabel,
   evaluatedFormattedBR, isFetching, activeOverlay, setActiveOverlay,
+  simulationPresets, dynamicBlockFilterKeys,
 }) => {
   const { studentClassGroup } = useAuth();
   const headerRef = useRef<HTMLElement | null>(null);
@@ -41,7 +44,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
   const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
   const [showSimPopover, setShowSimPopover] = useState(false);
   const [simDate, setSimDate] = useState(() => resolveSimulatorFieldsSP(simulatedAt)?.simDate ?? getTodayDateStringSP());
-  const [simTime, setSimTime] = useState(() => resolveSimulatorFieldsSP(simulatedAt)?.simTime ?? '19:30');
+  const [simTime, setSimTime] = useState(() => resolveSimulatorFieldsSP(simulatedAt)?.simTime ?? simulationPresets?.[0]?.time ?? '19:30');
 
   useEffect(() => {
     const resolved = resolveSimulatorFieldsSP(simulatedAt);
@@ -149,6 +152,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
             simulatedAt={simulatedAt}
             simDate={simDate}
             simTime={simTime}
+            simulationPresets={simulationPresets}
             onChangeSimDate={(nextDate) => {
               setSimDate(nextDate);
               if (nextDate && simTime) setSimulatedAt(`${nextDate}T${simTime}:00-03:00`);
@@ -171,6 +175,7 @@ export const MapFloatingHeader: React.FC<MapFloatingHeaderProps> = ({
           onSelectStudentTerm={onSelectStudentTerm}
           activeFilter={activeFilter}
           onSelectFilter={onSelectFilter}
+          dynamicBlockFilterKeys={dynamicBlockFilterKeys}
         />
 
         {isSearchDropdownOpen && searchTerm.trim().length > 0 && (

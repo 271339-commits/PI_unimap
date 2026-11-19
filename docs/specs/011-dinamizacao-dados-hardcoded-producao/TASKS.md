@@ -114,7 +114,7 @@
 
 ---
 
-### [ ] T05 — [FRONTEND] Parametrizar Presets de Simulação e Slots de Grade via `/schedules/config` e Horário Personalizado (`#16` / `3.3`)
+### [x] T05 — [FRONTEND] Parametrizar Presets de Simulação e Slots de Grade via `/schedules/config` e Horário Personalizado (`#16` / `3.3`)
 - **Depende de:** T01, T04
 - **CAs atendidos:** CA-05, CA-07
 - **Arquivos permitidos:**

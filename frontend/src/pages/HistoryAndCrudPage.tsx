@@ -28,6 +28,7 @@ export const HistoryAndCrudPage: React.FC = () => {
     catalog,
     allFloors,
     allEnvironments,
+    scheduleSlotOptions,
     feedbackError,
     feedbackSuccess,
     createEnvironment,
@@ -156,6 +157,7 @@ export const HistoryAndCrudPage: React.FC = () => {
         <AcademicCrudTab
           catalog={catalog}
           allEnvironments={allEnvironments}
+          scheduleSlotOptions={scheduleSlotOptions}
           onCreateSchedule={createSchedule}
           onCreateProfessor={createProfessor}
           onCreateSubject={createSubject}

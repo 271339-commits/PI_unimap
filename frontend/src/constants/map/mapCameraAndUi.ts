@@ -1,5 +1,8 @@
+import type { SimulationPresetConfig } from '../../types/catalog';
 import type { EnvironmentPhysicalStatus } from '../../types/occupancy';
 import { STATUS_PRESENTATION_MAP } from '../../utils/occupancyPresentation';
+
+export type { SimulationPresetConfig };
 
 export interface CampusMap2DHandle {
   focusNode: (codeOrId: string) => void;
@@ -42,18 +45,45 @@ export const FILTER_CHIPS: FilterChipConfig[] = [
   { key: 'Bloco 6', label: 'Bloco 6' },
 ];
 
-export interface SimulationPresetConfig {
-  time: string;
-  label: string;
-  hasPlayIcon: boolean;
-}
+const PRESET_HHMM_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export const SIMULATION_PRESETS: SimulationPresetConfig[] = [
+export const DEFAULT_SIMULATION_PRESETS: SimulationPresetConfig[] = [
   { time: '19:30', label: '1º Horário (19:30)', hasPlayIcon: true },
   { time: '21:00', label: 'Intervalo (21:00)', hasPlayIcon: false },
   { time: '21:30', label: '2º Horário (21:30)', hasPlayIcon: true },
   { time: '23:00', label: 'Pós-Aula (23:00)', hasPlayIcon: false },
 ];
+
+function normalizePreset(item: unknown): SimulationPresetConfig | null {
+  if (!item || typeof item !== 'object') return null;
+  const { time, label, hasPlayIcon } = item as Partial<SimulationPresetConfig>;
+  if (typeof time !== 'string' || typeof label !== 'string' || typeof hasPlayIcon !== 'boolean') {
+    return null;
+  }
+  const cleanTime = time.trim();
+  const cleanLabel = label.trim();
+  return PRESET_HHMM_REGEX.test(cleanTime) && cleanLabel
+    ? { time: cleanTime, label: cleanLabel, hasPlayIcon }
+    : null;
+}
+
+export function parseSimulationPresets(
+  rawJson: string | undefined = import.meta.env?.VITE_SIMULATION_PRESETS_JSON
+): SimulationPresetConfig[] {
+  const trimmed = rawJson?.trim();
+  if (!trimmed) return DEFAULT_SIMULATION_PRESETS.map((p) => ({ ...p }));
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    const valid = Array.isArray(parsed)
+      ? parsed.map(normalizePreset).filter((p): p is SimulationPresetConfig => p !== null)
+      : [];
+    return valid.length > 0 ? valid : DEFAULT_SIMULATION_PRESETS.map((p) => ({ ...p }));
+  } catch {
+    return DEFAULT_SIMULATION_PRESETS.map((p) => ({ ...p }));
+  }
+}
+
+export const SIMULATION_PRESETS: SimulationPresetConfig[] = parseSimulationPresets();
 
 export interface LegendItemConfig {
   dotClass: string;
@@ -61,22 +91,10 @@ export interface LegendItemConfig {
 }
 
 export const MAP_LEGEND_ITEMS: LegendItemConfig[] = [
-  {
-    dotClass: STATUS_PRESENTATION_MAP.OCCUPIED.dotClass,
-    label: 'Em Aula / Ocupado',
-  },
-  {
-    dotClass: STATUS_PRESENTATION_MAP.FREE.dotClass,
-    label: 'Disponível / Livre',
-  },
-  {
-    dotClass: STATUS_PRESENTATION_MAP.BLOCKED.dotClass,
-    label: 'Impedido / Transferido',
-  },
-  {
-    dotClass: STATUS_PRESENTATION_MAP.UNUSABLE.dotClass,
-    label: 'Inutilizável',
-  },
+  { dotClass: STATUS_PRESENTATION_MAP.OCCUPIED.dotClass, label: 'Em Aula / Ocupado' },
+  { dotClass: STATUS_PRESENTATION_MAP.FREE.dotClass, label: 'Disponível / Livre' },
+  { dotClass: STATUS_PRESENTATION_MAP.BLOCKED.dotClass, label: 'Impedido / Transferido' },
+  { dotClass: STATUS_PRESENTATION_MAP.UNUSABLE.dotClass, label: 'Inutilizável' },
 ];
 
 export const STATUS_RING_COLORS: Record<EnvironmentPhysicalStatus, string> = {

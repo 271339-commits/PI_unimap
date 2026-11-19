@@ -1,6 +1,9 @@
 import React, { useId } from 'react';
 import { CalendarClock, Play, Radio, RotateCcw } from 'lucide-react';
-import { SIMULATION_PRESETS } from '../../constants/mapConfig';
+import {
+  parseSimulationPresets,
+  SimulationPresetConfig,
+} from '../../constants/mapConfig';
 
 interface MapTimeSimulatorPopoverProps {
   evaluatedDayOfWeekLabel?: string;
@@ -9,6 +12,7 @@ interface MapTimeSimulatorPopoverProps {
   simulatedAt: string | undefined;
   simDate: string;
   simTime: string;
+  simulationPresets?: SimulationPresetConfig[];
   onChangeSimDate: (nextDate: string) => void;
   onChangeSimTime: (nextTime: string) => void;
   onResetToRealtime: () => void;
@@ -25,6 +29,7 @@ export const MapTimeSimulatorPopover: React.FC<
   simulatedAt,
   simDate,
   simTime,
+  simulationPresets,
   onChangeSimDate,
   onChangeSimTime,
   onResetToRealtime,
@@ -33,6 +38,10 @@ export const MapTimeSimulatorPopover: React.FC<
 }) => {
   const simDateId = useId();
   const simTimeId = useId();
+  const presets =
+    simulationPresets && simulationPresets.length > 0
+      ? simulationPresets
+      : parseSimulationPresets();
 
   return (
     <div className="mt-2.5 p-3 rounded-xl bg-slate-950/95 border border-slate-800 text-xs space-y-2.5">
@@ -78,9 +87,9 @@ export const MapTimeSimulatorPopover: React.FC<
           Agora (Tempo Real)
         </button>
 
-        {SIMULATION_PRESETS.map((preset) => (
+        {presets.map((preset) => (
           <button
-            key={preset.time}
+            key={`${preset.time}-${preset.label}`}
             type="button"
             onClick={() => onApplyPresetTime(preset.time)}
             className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg font-bold transition ${

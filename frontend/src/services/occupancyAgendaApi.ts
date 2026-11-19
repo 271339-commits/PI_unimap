@@ -1,4 +1,5 @@
 import type { AgendaResponse } from '../types/agenda';
+import type { ScheduleConfigResponse } from '../types/catalog';
 import type {
   EnvironmentPhysicalStatus,
   OccupancyEvaluationResponse,
@@ -30,5 +31,10 @@ export async function fetchSchedulesAgenda(params?: {
   const { data } = await apiClient.get<AgendaResponse>('/schedules/agenda', {
     params,
   });
+  return data;
+}
+
+export async function fetchScheduleConfig(): Promise<ScheduleConfigResponse> {
+  const { data } = await apiClient.get<ScheduleConfigResponse>('/schedules/config');
   return data;
 }
