@@ -175,7 +175,7 @@
 
 ---
 
-### [ ] T07 — [FRONTEND] Remover Catálogos Espaciais Estáticos Obsoletos, Validar Build Sem Credenciais e Auditar Teto `<= 200` Linhas (`#16`, `#19`)
+### [x] T07 — [FRONTEND] Remover Catálogos Espaciais Estáticos Obsoletos, Validar Build Sem Credenciais e Auditar Teto `<= 200` Linhas (`#16`, `#19`)
 - **Depende de:** T05, T06
 - **CAs atendidos:** CA-04, CA-05, CA-06, CA-07
 - **Arquivos permitidos:**

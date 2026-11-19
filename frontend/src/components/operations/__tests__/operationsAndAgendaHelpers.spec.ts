@@ -163,7 +163,6 @@ describe('operationsHelpers, agendaConstants e Barrels de Compatibilidade (CA-01
     expect(MapConfigBarrel.CENTRAL_BLOCKS_SVG).toBe(MapSubmodule.CENTRAL_BLOCKS_SVG);
     expect(MapConfigBarrel.PERIPHERAL_BLOCKS_SVG).toBe(MapSubmodule.PERIPHERAL_BLOCKS_SVG);
     expect(MapConfigBarrel.CAMPUS_BLOCKS_CONFIG).toBe(MapSubmodule.CAMPUS_BLOCKS_CONFIG);
-    expect(MapConfigBarrel.RAW_SPATIAL_DEFINITIONS).toBe(SpatialDefinitions.RAW_SPATIAL_DEFINITIONS);
     expect(MapConfigBarrel.buildSpatialNodes).toBe(SpatialDefinitions.buildSpatialNodes);
     expect(MapConfigBarrel.toWorldCoords).toBe(SpatialDefinitions.toWorldCoords);
   });

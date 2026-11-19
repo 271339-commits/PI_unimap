@@ -27,27 +27,6 @@ export interface SpatialLandmarkInfo {
   evaluatedEnv?: EvaluatedEnvironmentDTO;
 }
 
-export interface RawSpatialRoomDef {
-  code: string;
-  shortLabel: string;
-  fallbackName: string;
-  blockName: string;
-  blockFilterKey: string;
-  sector: string;
-  fallbackFloor: string;
-  isAcademicBackendRoom: boolean;
-  fallbackStatus: 'FREE' | 'OCCUPIED';
-  fallbackSubject: string;
-  fallbackTeacher: string;
-  fallbackClassGroup: string;
-  fallbackSchedule: string;
-  fallbackCapacity: string;
-  blockOrigin: [number, number, number];
-  localCenter: [number, number];
-  walkTime: string;
-  routeWaypoints: Array<[number, number]>;
-}
-
 // Converte coordenadas locais de uma bolinha dentro de um bloco rotacionado para coordenadas globais do SVG
 export function toWorldCoords(
   blockX: number,

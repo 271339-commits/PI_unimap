@@ -3,7 +3,6 @@ import { EvaluatedEnvironmentDTO } from '../types/api';
 import {
   buildSpatialNodes,
   CampusMap2DHandle,
-  RAW_SPATIAL_DEFINITIONS,
   SpatialLandmarkInfo,
   toWorldCoords,
 } from '../constants/mapConfig';
@@ -14,7 +13,7 @@ import { MapBaseTerrainLayer } from './map/MapBaseTerrainLayer';
 import { MapBlocksLayer } from './map/MapBlocksLayer';
 import { MapHoverTooltip } from './map/MapHoverTooltip';
 
-export { buildSpatialNodes, RAW_SPATIAL_DEFINITIONS, toWorldCoords };
+export { buildSpatialNodes, toWorldCoords };
 export type { CampusMap2DHandle, SpatialLandmarkInfo };
 
 interface CampusMap2DProps {
@@ -39,22 +38,13 @@ export const CampusMap2D = React.forwardRef<CampusMap2DHandle, CampusMap2DProps>
 
     const spatialNodes = useMemo(() => buildSpatialNodes(environments), [environments]);
 
-    const nodeByCode = useMemo(() => {
-      const m = new Map<string, SpatialLandmarkInfo>();
-      for (const n of spatialNodes) {
-        m.set(n.code, n);
-      }
-      return m;
-    }, [spatialNodes]);
+    const nodeByCode = useMemo(
+      () => new Map(spatialNodes.map((n) => [n.code, n])),
+      [spatialNodes]
+    );
 
     const { containerRef, viewportRef, transformRef, lastTouchAtRef, focusNode } =
-      useMapPanZoom({
-        ref,
-        spatialNodes,
-        nodeByCode,
-        activeFilter,
-        setHoveredInfo,
-      });
+      useMapPanZoom({ ref, spatialNodes, nodeByCode, activeFilter, setHoveredInfo });
 
     const isNodeVisibleByFilter = useCallback(
       (node: SpatialLandmarkInfo): boolean => {
